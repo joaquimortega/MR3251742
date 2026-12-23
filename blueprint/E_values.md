@@ -1,0 +1,23 @@
+# E. `Values/{Product, HalfPeriod, Gamma}`
+Paper: proof of Theorem 2, where the values of `σ` at the centres are quoted from Abramowitz–Stegun 18.14.7, 18.14.9, 18.13.15, 18.13.28. They are proved here. `L=h.periodPair`, `℘=℘[L]`; Mathlib has `℘'²=4℘³-g₂℘-g₃` (`PeriodPair.derivWeierstrassP_sq`).
+
+## `Product`
+- **`sigma_add_mul_sigma_sub`**. Fix `v∉Λ`. `Q(u)=σ(u+v)σ(u-v)/(σ(u)²σ(v)²)`, `G=Q+℘(·)-℘(v)` on `ℂ\Λ`, holomorphic. `Q` is `Λ`-periodic: by `weierstrassSigma_add_coe` the factors are `(±1)²e^{η(u+v+l/2)+η(u-v+l/2)}` above and `(±1)²e^{2η(u+l/2)}` below. Near `0`: `σ(u)=u s(u)`, `s(0)=1`, `s` even, so `s(u)=1+O(u²)`; `N(u)=σ(u+v)σ(u-v)` is even (`σ` odd), `N(0)=-σ(v)²`, `N(u)=-σ(v)²+O(u²)`; so `Q(u)=-u^{-2}+O(1)`. `℘(u)=u^{-2}+O(1)` (`℘-u^{-2}` is `weierstrassPExcept 0`, analytic at `0`, up to its normalization; `PeriodPair.weierstrassPExcept_add`). So `G` is bounded near `0`, hence near each lattice point, hence on `ℂ\Λ` (compact cell). It extends to a bounded entire function (removable singularities at a closed discrete set, `Complex.differentiableOn_update_limUnder_of_bddAbove` locally; to have an easier glueing: `σ(u)²σ(v)²G(u)` is entire and bounded by `C|σ(u)|²`; or define `G` at `l∈Λ` by the limit), constant by Liouville. `G(v)=0` because `σ(0)=0`. 
+- **`sigma_two_mul`**. In the product formula `u=z+t`, `v=z`: `σ(2z+t)σ(t)=(℘(z)-℘(z+t))σ(z+t)²σ(z)²`; divide by `t`, `t→0`: `σ(t)/t→1`, `(℘(z)-℘(z+t))/t→-℘'(z)` (`℘'[L]` is the derivative of `℘` off `Λ`).
+
+## `HalfPeriod`
+- `weierstrassP_mul`: reindex by `λ↦αλ` in `℘(z)=∑(1/(z-λ)²-1/λ²)`. `weierstrassP_conj`: conjugation permutes `Λ`.
+- `weierstrassP_center`: `q=4`: `αb=b-1`, so `℘(b)=℘(αb)=-℘(b)`. `q=6`: `α²b=b-d`, `℘(b)=℘(α²b)=α^{-4}℘(b)`, `α⁴≠1`.
+- **`exists_weierstrassP_half`**. `e=℘(d/2)` is real (`weierstrassP_conj`). `℘'(d/2)=0`: odd and periodic. Coefficients: `g₂=60∑λ^{-4}`, `g₃=140∑λ^{-6}`, by `λ↦αλ`: `g₃=0` for `q=4`, `g₂=0` for `q=6`. `0=℘'(d/2)²`: `4e³=g₂e` (`q=4`), `4e³=g₃` (`q=6`). `e≠0`: the product formula with `u=d/2`, `v=b`: `σ(d/2+b)σ(d/2-b)≠0`, as `d/2±b∉Λ` (imaginary parts), so `℘(d/2)≠℘(b)=0`. So `g₂=4e²`, and the two differential equations. 
+  Positivity. `℘` is real and continuous on `(0,d/2]`, `℘(x)→+∞` for `x→0⁺`. If `e<0`, there is `x₀∈(0,d/2)` with `℘(x₀)=0=℘(b)`, and the product formula gives `x₀+b∈Λ` or `x₀-b∈Λ`, false (imaginary parts). 
+- **`arcConst_eq`**. On `(0,d/2)`, `℘'(x)≠0` (`sigma_two_mul`: `σ(2x)≠0`), real, continuous; `℘→+∞` at `0⁺`, so `℘'<0`, and `℘>e` on `(0,d/2)`. `s(x)=√(e/℘(x))`, `s(0)=0`: continuous on `[0,d/2]`, `s(d/2)=1`, values in `(0,1)` inside. `s²=e/℘`, `2ss'=-e℘'/℘²>0`, `4s²s'²=e²℘'²/℘⁴`; with the equation `℘'²=4℘³(1-(e/℘)^{q/2})=4℘³(1-s^q)`: `s'²=e(1-s^q)`, so `s'=√e√(1-s^q)`. `Φ(y)=∫₀^y(1-s^q)^{-1/2}ds` is continuous on `[0,1]` (integrable: `1-s^q≥1-s`) with `Φ'(y)=(1-y^q)^{-1/2}` on `(0,1)`. `(Φ∘s)'=√e` on `(0,d/2)`, continuity on `[0,d/2]`: `Φ(1)=√e d/2`.
+- **`sigma_center`**: `r(t)=σ(tb)/(tb)`, `t∈(0,1]`. `conj(tb)=α^{-1}tb`; by `sigma_conj` and `sigma_mul` `conj r(t)=r(t)`: real. `r(t)≠0` because `tb∉Λ` (`|tb|<` the distance to the others, or `Im`), continuous on `[0,1]` with `r(0)=1`: `r(1)>0`. So `arg σ(b)=arg b=π/q`.
+- **`norm_sigma_center_square`**. Product formula with `u=1/2`, `v=b`: `σ(1/2+b)σ(1/2-b)=(℘(b)-e)σ(1/2)²σ(b)²`. `1/2-b=-i/2`, `|σ(i/2)|=|σ(1/2)|`; `1/2+b=i/2+1`, by `norm_sigma_add` `|σ(i/2+1)|=e^{(π/2)(5/4-1/4)}|σ(i/2)|=e^{π/2}|σ(1/2)|`. So `|σ(b)|²=e^{π/2}/e`, and `√e=2·arcConst 4`.
+- **`norm_sigma_center_triangular`**. `σ(2b)=-℘'(b)σ(b)⁴`. `2b=-b+3b`, `3b∈Λ`: `|σ(2b)|=e^{(π/2)(4|b|²-|b|²)}|σ(b)|=e^{π/√3}|σ(b)|`, `|b|²=2/(3√3)`. `|℘'(b)|²=4e³` as `℘(b)=0`. So `|σ(b)|³=e^{π/√3}/(2e^{3/2})`, and `√e=2·arcConst 6/d`.
+
+## `Gamma`
+- `arcConst_eq_gamma`: `x=s^q`: `∫₀¹(1-s^q)^{-1/2}ds=q⁻¹∫₀¹x^{1/q-1}(1-x)^{-1/2}dx=q⁻¹B(1/q,1/2)`, `B(a,b)=Γ(a)Γ(b)/Γ(a+b)`, `Γ(1/2)=√π`, `Γ(1/q)/q=Γ(1+1/q)`. Mathlib: `Complex.betaIntegral`, `Complex.Gamma_mul_Gamma_eq_betaIntegral`; look for a real version (`Real.betaIntegral`, `ProbabilityTheory.beta`) and in Tau Ceti for `∫ (1 - x^n)^…`.
+- `arcConst_four`: `√πΓ(1/4)/(4Γ(3/4))`, `Γ(1/4)Γ(3/4)=π√2`. `arcConst_six`: `√πΓ(1/6)/(6Γ(2/3))`; duplication (`Real.Gamma_mul_Gamma_add_half`) at `1/6`: `Γ(1/6)Γ(2/3)=2^{2/3}√πΓ(1/3)`; reflection `Γ(1/3)Γ(2/3)=2π/√3`.
+- `sigma_center_square`: modulus `e^{π/4}·2√(2π)/Γ(1/4)²`, argument `π/4`; `e^{(1+i)π/4}`. `sigma_center_triangular`: cube root of `norm_sigma_center_triangular`, `triSide³=2√2/3^{3/4}`.
+- `potential_center_square`: `h(b)=1/8-(1/2π)(π/4+log(2√(2π))-2logΓ(1/4))`. `potential_center_triangular`: `h(b)=1/(6√3)-(1/2π)(π/(3√3)+log(2√2π)-(1/4)log3-3logΓ(1/3))`.
+- `hexConst_eq`: `log(√2 x)=½log2+log x`.
