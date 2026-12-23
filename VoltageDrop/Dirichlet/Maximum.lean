@@ -31,6 +31,13 @@ namespace VoltageDrop
 
 variable {P : Set ℂ} {ε M : ℝ} {u v f : ℂ → ℝ}
 
+/-- A multiple of the barrier `log ‖z - a‖ - log ε` of a pad is harmonic away from its centre. -/
+theorem harmonicAt_mul_log_norm_sub_sub_log {a x : ℂ} (hx : x ≠ a) (c ε : ℝ) :
+    InnerProductSpace.HarmonicAt (fun z ↦ c * (Real.log ‖z - a‖ - Real.log ε)) x := by
+  have h : InnerProductSpace.HarmonicAt (fun z ↦ Real.log ‖z - a‖) x :=
+    (analyticAt_id.sub analyticAt_const).harmonicAt_log_norm (sub_ne_zero.2 hx)
+  exact (h.sub (InnerProductSpace.harmonicAt_const (Real.log ε))).const_smul (c := c)
+
 /-- **Maximum principle** for functions bounded above. -/
 theorem LocFinite.le_of_laplacian_nonneg (hP : LocFinite P) (hne : P.Nonempty) (hε : 0 < ε)
     (hf : ContDiffOn ℝ 2 f (region P ε)) (hΔ : ∀ z ∈ region P ε, 0 ≤ Δ f z)
@@ -51,15 +58,10 @@ theorem LocFinite.le_of_laplacian_nonneg (hP : LocFinite P) (hne : P.Nonempty) (
     set U := region P ε ∩ ball a R
     have hUo : IsOpen U := hΩ.inter isOpen_ball
     have hUΩ : closure U ⊆ closure (region P ε) := closure_mono inter_subset_left
-    have hne : ∀ x ∈ closure (region P ε), x - a ≠ 0 := fun x hx ↦
-      norm_pos_iff.1 (hε.trans_le (le_norm_sub_of_mem_closure hx a ha))
     have hharm : ∀ x ∈ closure (region P ε),
-        InnerProductSpace.HarmonicAt (fun z ↦ M + δ * ℓ z) x := by
-      intro x hx
-      have h1 : InnerProductSpace.HarmonicAt (fun z ↦ Real.log ‖z - a‖) x :=
-        (analyticAt_id.sub analyticAt_const).harmonicAt_log_norm (hne x hx)
-      exact (InnerProductSpace.harmonicAt_const M).add
-        ((h1.sub (InnerProductSpace.harmonicAt_const (Real.log ε))).const_smul (c := δ))
+        InnerProductSpace.HarmonicAt (fun z ↦ M + δ * ℓ z) x := fun x hx ↦
+      (InnerProductSpace.harmonicAt_const M).add <| harmonicAt_mul_log_norm_sub_sub_log
+        (sub_ne_zero.1 (norm_pos_iff.1 (hε.trans_le (le_norm_sub_of_mem_closure hx a ha)))) δ ε
     have hsub : TauCeti.SubharmonicOn f U :=
       (hf.mono inter_subset_left).subharmonicOn_of_laplacian_nonneg hUo
         fun x hx ↦ hΔ x hx.1
@@ -177,8 +179,8 @@ theorem IsVoltage.comp_isometry (hu : IsVoltage P ε u) (T : ℂ ≃ₗᵢ[ℝ] 
 /-- The solution has the symmetries of the set of centres. -/
 theorem IsVoltage.apply_isometry (hu : IsVoltage P ε u) (hP : LocFinite P) (hne : P.Nonempty)
     (hε : 0 < ε) (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀ z, T z + c ∈ P ↔ z ∈ P) {z : ℂ}
-    (hz : z ∈ closure (region P ε)) : u (T z + c) = u z := by
-  exact (hu.comp_isometry T c hT).eqOn hu hP hne hε hz
+    (hz : z ∈ closure (region P ε)) : u (T z + c) = u z :=
+  (hu.comp_isometry T c hT).eqOn hu hP hne hε hz
 
 /-- The derivative of the solution has the symmetries of the set of centres. -/
 theorem IsVoltage.fderiv_isometry (hu : IsVoltage P ε u) (hP : LocFinite P) (hne : P.Nonempty)

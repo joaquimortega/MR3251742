@@ -69,6 +69,47 @@ theorem LocFinite.exists_norm_sub_eq (hP : LocFinite P) {z : ℂ} (hz : z ∈ fr
   obtain ⟨a, ha, hle⟩ := hnot
   exact ⟨a, ha, le_antisymm hle (le_norm_sub_of_mem_closure hcl a ha)⟩
 
+/-- Removing centres keeps a set of centres locally finite. -/
+theorem LocFinite.sdiff (hP : LocFinite P) (Q : Set ℂ) : LocFinite (P \ Q) :=
+  fun R ↦ (hP R).subset (inter_subset_inter_left _ sdiff_subset)
+
+/-- A point which is outside the pad with centre `a` and outside the other pads is between the
+pads. -/
+theorem mem_region_of_mem_region_sdiff {a z : ℂ} (hz : z ∈ region (P \ {a}) ε)
+    (hza : ε < ‖z - a‖) : z ∈ region P ε := by
+  refine mem_region_iff.2 fun b hb ↦ ?_
+  by_cases hba : b = a
+  · rwa [hba]
+  · exact mem_region_iff.1 hz b ⟨hb, hba⟩
+
+/-- If the pads are disjoint, a point of the pad with centre `a` is outside the other pads. -/
+theorem mem_region_sdiff_singleton {a z : ℂ}
+    (hsep : ∀ b ∈ P, a ≠ b → 2 * ε < ‖a - b‖) (hza : ‖z - a‖ ≤ ε) :
+    z ∈ region (P \ {a}) ε := by
+  refine mem_region_iff.2 ?_
+  rintro b ⟨hb, hba⟩
+  have h1 := hsep b hb (Ne.symm hba)
+  have h2 : ‖a - b‖ ≤ ‖z - a‖ + ‖z - b‖ := by
+    rw [norm_sub_rev z a]; exact norm_sub_le_norm_sub_add_norm_sub a z b
+  linarith
+
+/-- The points `a + (1 + t) (z - a)` of the ray from `a` through `z` tend to `z` as `t → 0⁺`. -/
+theorem tendsto_add_one_add_mul_sub (a z : ℂ) :
+    Tendsto (fun t : ℝ ↦ a + (1 + t : ℝ) * (z - a)) (𝓝[>] 0) (𝓝 z) := by
+  have h : Continuous fun t : ℝ ↦ a + (1 + t : ℝ) * (z - a) := by fun_prop
+  exact (h.tendsto' 0 z (by simp)).mono_left nhdsWithin_le_nhds
+
+/-- Let `z` be on the circle of the pad with centre `a` and outside the other pads. The points of
+the ray from `a` through `z` which are slightly beyond `z` are between the pads. -/
+theorem LocFinite.eventually_mem_region_of_norm_sub_eq (hP : LocFinite P) (hε : 0 < ε) {a z : ℂ}
+    (hz : z ∈ region (P \ {a}) ε) (hza : ‖z - a‖ = ε) :
+    ∀ᶠ t : ℝ in 𝓝[>] 0, a + (1 + t : ℝ) * (z - a) ∈ region P ε := by
+  filter_upwards [(tendsto_add_one_add_mul_sub a z).eventually
+    (((hP.sdiff {a}).isOpen_region ε).mem_nhds hz), self_mem_nhdsWithin] with t ht (htpos : 0 < t)
+  refine mem_region_of_mem_region_sdiff ht ?_
+  rw [add_sub_cancel_left, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), hza]
+  exact lt_mul_of_one_lt_left hε (by linarith)
+
 /-- If the pads are disjoint, the points at distance at least `ε` from the centres are in the
 closure of the domain. -/
 theorem LocFinite.mem_closure_region (hP : LocFinite P) (hε : 0 < ε)
@@ -79,33 +120,9 @@ theorem LocFinite.mem_closure_region (hP : LocFinite P) (hε : 0 < ε)
   rw [mem_region_iff] at h
   push Not at h
   obtain ⟨a, ha, hle⟩ := h
-  have hza : ‖z - a‖ = ε := le_antisymm hle (hz a ha)
-  have hP' : LocFinite (P \ {a}) := fun R ↦
-    (hP R).subset (inter_subset_inter_left _ sdiff_subset)
-  have hz' : z ∈ region (P \ {a}) ε := by
-    rw [mem_region_iff]
-    rintro b ⟨hb, hba⟩
-    have h1 := hsep a ha b hb (Ne.symm hba)
-    have h2 : ‖a - b‖ ≤ ‖z - a‖ + ‖z - b‖ := by
-      rw [norm_sub_rev z a]; exact norm_sub_le_norm_sub_add_norm_sub a z b
-    linarith
-  set γ : ℝ → ℂ := fun t ↦ a + (1 + t : ℝ) * (z - a)
-  have hγ : Tendsto γ (𝓝[>] 0) (𝓝 z) := by
-    have : Continuous γ := by fun_prop
-    have h0 : γ 0 = z := by simp [γ]
-    exact h0 ▸ this.continuousWithinAt.tendsto
-  refine mem_closure_of_tendsto hγ ?_
-  filter_upwards [hγ.eventually ((hP'.isOpen_region ε).mem_nhds hz'), self_mem_nhdsWithin]
-    with t ht (htpos : 0 < t)
-  replace ht : γ t ∈ region (P \ {a}) ε := ht
-  rw [mem_region_iff] at ht ⊢
-  intro b hb
-  by_cases hba : b = a
-  · subst hba
-    have : γ t - b = (1 + t : ℝ) * (z - b) := by simp [γ]
-    rw [this, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), hza]
-    nlinarith
-  · exact ht b ⟨hb, hba⟩
+  exact mem_closure_of_tendsto (tendsto_add_one_add_mul_sub a z)
+    (hP.eventually_mem_region_of_norm_sub_eq hε (mem_region_sdiff_singleton (hsep a ha) hle)
+      (le_antisymm hle (hz a ha)))
 
 /-- An isometry `z ↦ T z + c` which preserves the set of centres preserves the domain. -/
 theorem mem_region_isometry_iff (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀ z, T z + c ∈ P ↔ z ∈ P) {z : ℂ} :
@@ -124,7 +141,7 @@ theorem mem_region_isometry_iff (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀
 
 /-- The two lattices are locally finite. -/
 theorem IsParam.locFinite {q : ℕ} {d : ℝ} {α : ℂ} (h : IsParam q d α) :
-    LocFinite (lattice d α) := by
-  exact h.finite_inter_closedBall
+    LocFinite (lattice d α) :=
+  h.finite_inter_closedBall
 
 end VoltageDrop

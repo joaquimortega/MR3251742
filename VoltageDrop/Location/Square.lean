@@ -24,22 +24,15 @@ namespace VoltageDrop
 
 variable {ε : ℝ} {u : ℂ → ℝ}
 
-/-- The square lattice is the lattice of the first case of (4.3). -/
-private theorem squareLattice_eq : squareLattice = lattice ((1 : ℝ) : ℂ) I := by
-  simp [squareLattice]
-
+/-- `1` is a centre of the square arrangement. -/
 private theorem one_mem_square : (1 : ℂ) ∈ squareLattice := ⟨1, 0, by simp⟩
 
+/-- `i` is a centre of the square arrangement. -/
 private theorem I_mem_square : I ∈ squareLattice := ⟨0, 1, by simp⟩
 
-private theorem conj_mem_square {z : ℂ} : conj z ∈ squareLattice ↔ z ∈ squareLattice := by
-  rw [squareLattice_eq]; exact IsParam.square.conj_mem_iff
-
-private theorem I_mul_mem_square {z : ℂ} : I * z ∈ squareLattice ↔ z ∈ squareLattice := by
-  rw [squareLattice_eq]; exact IsParam.square.mul_mem_iff
-
+/-- The square arrangement is locally finite. -/
 private theorem locFinite_square : LocFinite squareLattice := by
-  rw [squareLattice_eq]; exact IsParam.square.locFinite
+  rw [squareLattice_eq_lattice]; exact IsParam.square.locFinite
 
 /-- A point of the quarter `[0, 1/2]²` is far from the centres of the pads other than `0`. -/
 private theorem half_le_norm_sub_square {z a : ℂ} (h0 : 0 ≤ z.re) (h1 : z.re ≤ 1 / 2)
@@ -65,12 +58,8 @@ private theorem half_le_norm_sub_square {z a : ℂ} (h0 : 0 ≤ z.re) (h1 : z.re
 private theorem fderiv_eq_zero_square (hu : IsVoltage squareLattice ε u) (hε : 0 < ε) {z c : ℂ}
     (hc : c ∈ squareLattice) (hz : z ∈ region squareLattice ε) (hsym : -conj z + c = z) :
     fderiv ℝ u z (-1) = 0 := by
-  have h := hu.fderiv_isometry locFinite_square ⟨1, one_mem_square⟩ hε
-    (conjLIE.trans (LinearIsometryEquiv.neg ℝ)) c (fun w ↦ by
-      change -conj w + c ∈ squareLattice ↔ w ∈ squareLattice
-      rw [squareLattice_eq] at hc ⊢
-      rw [add_mem_lattice_iff hc, neg_mem_lattice_iff, IsParam.square.conj_mem_iff]) hz 1
-  change fderiv ℝ u (-conj z + c) (-conj 1) = fderiv ℝ u z 1 at h
+  rw [squareLattice_eq_lattice] at hu hc hz
+  have h := hu.fderiv_neg_conj_add IsParam.square hε hc hz 1
   rw [hsym, map_one, map_neg] at h
   rw [map_neg]
   linarith
@@ -98,14 +87,14 @@ theorem IsVoltage.fderiv_one_nonpos_square (hu : IsVoltage squareLattice ε u) (
     · simpa using hw.2.2
     · exact hε'.le.trans
         (half_le_norm_sub_square hw.1.1 hw.1.2 hw.2.1.1 hw.2.1.2 ha ha0)
-  have h0mem : (0 : ℂ) ∈ squareLattice := by rw [squareLattice_eq]; exact zero_mem_lattice
+  have h0mem : (0 : ℂ) ∈ squareLattice := by rw [squareLattice_eq_lattice]; exact zero_mem_lattice
   have hmemK : ∀ w ∈ region squareLattice ε, 0 ≤ w.re → w.re ≤ 1 / 2 → 0 ≤ w.im →
       w.im ≤ 1 / 2 → w ∈ K ∩ region squareLattice ε := fun w hw a b c e ↦
     ⟨⟨⟨a, b⟩, ⟨c, e⟩, by simpa using (mem_region_iff.1 hw 0 h0mem).le⟩, hw⟩
   have key := hu.fderiv_nonneg_of_forall_not_isMinOn hP hε (K := K) (v := -1)
     (p := fun w ↦ 1 - (w.re - 0) ^ 2)
     (by
-      rw [squareLattice_eq]
+      rw [squareLattice_eq_lattice]
       exact IsParam.square.two_mul_lt_norm_sub hε')
     hK hKP (by fun_prop)
     (fun w hw ↦ by
@@ -146,7 +135,7 @@ theorem IsVoltage.fderiv_one_nonpos_square (hu : IsVoltage squareLattice ε u) (
         intro c hc a b e f g
         have hT : ∀ x, conjLIE x + c ∈ squareLattice ↔ x ∈ squareLattice := fun x ↦ by
           rw [conjLIE_apply]
-          rw [squareLattice_eq] at hc ⊢
+          rw [squareLattice_eq_lattice] at hc ⊢
           rw [add_mem_lattice_iff hc, IsParam.square.conj_mem_iff]
         have hmem := (mem_region_isometry_iff (ε := ε) conjLIE c hT).2 hy
         have hd := hu.fderiv_isometry hP hne hε conjLIE c hT hy (-1)
@@ -170,17 +159,13 @@ the direction of the imaginary axis. -/
 theorem IsVoltage.fderiv_I_nonpos_square (hu : IsVoltage squareLattice ε u) (hε : 0 < ε)
     (hε' : ε < 1 / 2) {z : ℂ} (hz : z ∈ region squareLattice ε) (h0 : 0 ≤ z.re)
     (h1 : z.re ≤ 1 / 2) (h2 : 0 ≤ z.im) (h3 : z.im ≤ 1 / 2) : fderiv ℝ u z I ≤ 0 := by
-  have hT : ∀ w, conjLIE.trans (rotation (Circle.exp (π / 2))) w + 0 ∈ squareLattice ↔
-      w ∈ squareLattice := fun w ↦ by
-    have e : conjLIE.trans (rotation (Circle.exp (π / 2))) w = I * conj w := by
-      simp [rotation_apply, Circle.coe_exp, exp_pi_div_two_mul_I]
-    rw [add_zero, e, I_mul_mem_square, conj_mem_square]
-  have e : ∀ w, conjLIE.trans (rotation (Circle.exp (π / 2))) w = I * conj w := fun w ↦ by
-    simp [rotation_apply, Circle.coe_exp, exp_pi_div_two_mul_I]
-  have hmem := (mem_region_isometry_iff (ε := ε) _ 0 hT).2 hz
-  have hd := hu.fderiv_isometry locFinite_square ⟨1, one_mem_square⟩ hε _ 0 hT hz I
-  rw [add_zero, e] at hmem
-  rw [add_zero, e, e, conj_I, mul_neg, I_mul_I, neg_neg] at hd
+  have hu' := hu
+  have hz' := hz
+  rw [squareLattice_eq_lattice] at hu' hz'
+  have hd := hu'.fderiv_mul_conj IsParam.square hε hz' I
+  have hmem := IsParam.square.mul_mem_region_iff.2 (IsParam.square.conj_mem_region_iff.2 hz')
+  rw [← squareLattice_eq_lattice] at hmem
+  rw [conj_I, mul_neg, I_mul_I, neg_neg] at hd
   rw [← hd]
   exact hu.fderiv_one_nonpos_square hε hε' hmem (by simpa using h2) (by simpa using h3)
     (by simpa using h0) (by simpa using h1)

@@ -28,6 +28,14 @@ namespace VoltageDrop
 
 variable {q : ℕ} {d ε : ℝ} {α : ℂ} {u : ℂ → ℝ}
 
+/-- The derivative of the solution along a line, at a point between the pads. -/
+private theorem hasDerivAt_line {P : Set ℂ} (hu : IsVoltage P ε u) (hP : LocFinite P) {z e : ℂ}
+    {s : ℝ} (hs : z + s • e ∈ region P ε) :
+    HasDerivAt (fun s : ℝ ↦ u (z + s • e)) (fderiv ℝ u (z + s • e) e) s := by
+  have hline : HasDerivAt (fun s : ℝ ↦ z + s • e) e s := by
+    simpa using ((hasDerivAt_id s).smul_const e).const_add z
+  exact ((hu.contDiffAt hP hs 1).differentiableAt one_ne_zero).hasFDerivAt.comp_hasDerivAt s hline
+
 /-- A point of the triangle outside the pad at `0` is between the pads. -/
 private theorem mem_region_of_mem_tile (h : IsParam q d α) (hεd : ε < d / 2) {z : ℂ}
     (hz : z ∈ tile q d) (h0 : ε < ‖z‖) : z ∈ region (lattice d α) ε := by
@@ -36,11 +44,14 @@ private theorem mem_region_of_mem_tile (h : IsParam q d α) (hεd : ε < d / 2) 
   · rwa [sub_zero]
   · exact hεd.trans_le (h.half_le_norm_sub_of_mem_tile hz ha ha0)
 
+/-- The real part of the centre of a cell. -/
 private theorem center_re : (center q d).re = d / 2 := by simp [center, -Complex.ofReal_tan]
 
+/-- The imaginary part of the centre of a cell. -/
 private theorem center_im : (center q d).im = Real.tan (π / q) * (d / 2) := by
   simp [center, -Complex.ofReal_tan, mul_comm]
 
+/-- The centre of a cell is a vertex of the triangle. -/
 private theorem center_mem_tile (h : IsParam q d α) : center q d ∈ tile q d := by
   have ht := h.tan_pos
   have hd := h.pos
@@ -180,8 +191,7 @@ private theorem fderiv_nonpos_tile (h : IsParam q d α) (hu : IsVoltage (lattice
     (hzT : z ∈ tile q d) : fderiv ℝ u z 1 ≤ 0 ∧ fderiv ℝ u z I ≤ 0 := by
   cases h with
   | square =>
-    have e : lattice ((1 : ℝ) : ℂ) I = squareLattice := by simp [squareLattice]
-    rw [e] at hu hz
+    rw [← squareLattice_eq_lattice] at hu hz
     obtain ⟨h0, h1, h2⟩ := mem_tile_four.1 hzT
     exact ⟨hu.fderiv_one_nonpos_square hε hεd hz (h0.trans h1) h2 h0 (h1.trans h2),
       hu.fderiv_I_nonpos_square hε hεd hz (h0.trans h1) h2 h0 (h1.trans h2)⟩
@@ -196,12 +206,8 @@ private theorem antitoneOn_line {P : Set ℂ} (hu : IsVoltage P ε u) (hP : LocF
     (hder : ∀ s ∈ Icc a b, fderiv ℝ u (z + s • e) e ≤ 0) :
     AntitoneOn (fun s : ℝ ↦ u (z + s • e)) (Icc a b) := by
   have hd : ∀ s ∈ Icc a b,
-      HasDerivAt (fun s : ℝ ↦ u (z + s • e)) (fderiv ℝ u (z + s • e) e) s := by
-    intro s hs
-    have hline : HasDerivAt (fun s : ℝ ↦ z + s • e) e s := by
-      simpa using ((hasDerivAt_id s).smul_const e).const_add z
-    have hf := (hu.contDiffAt hP (hmem s hs) 1).differentiableAt one_ne_zero
-    exact hf.hasFDerivAt.comp_hasDerivAt s hline
+      HasDerivAt (fun s : ℝ ↦ u (z + s • e)) (fderiv ℝ u (z + s • e) e) s := fun s hs ↦
+    hasDerivAt_line hu hP (hmem s hs)
   refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a b)
     (fun s hs ↦ (hd s hs).continuousAt.continuousWithinAt)
     (fun s hs ↦ (hd s (interior_subset hs)).hasDerivWithinAt)
@@ -223,11 +229,7 @@ private theorem not_eqOn_center (h : IsParam q d α) (hu : IsVoltage (lattice d 
     have h1 : ∀ᶠ s in 𝓝 (0 : ℝ), b + s • I ∈ region (lattice d α) ε :=
       hline.eventually ((hP.isOpen_region ε).mem_nhds hb)
     filter_upwards [Ioo_mem_nhdsLT hl, h1.filter_mono nhdsWithin_le_nhds] with s hs hsΩ
-    have hd : HasDerivAt (fun s : ℝ ↦ u (b + s • I)) (F s) s := by
-      have hl' : HasDerivAt (fun s : ℝ ↦ b + s • I) I s := by
-        simpa using ((hasDerivAt_id s).smul_const I).const_add b
-      exact ((hu.contDiffAt hP hsΩ 1).differentiableAt one_ne_zero).hasFDerivAt.comp_hasDerivAt
-        s hl'
+    have hd : HasDerivAt (fun s : ℝ ↦ u (b + s • I)) (F s) s := hasDerivAt_line hu hP hsΩ
     have he : (fun s : ℝ ↦ u (b + s • I)) =ᶠ[𝓝 s] fun _ ↦ u b := by
       filter_upwards [isOpen_Ioo.mem_nhds hs] with t ht using hc t ht
     exact hd.unique ((hasDerivAt_const s (u b)).congr_of_eventuallyEq he)
@@ -252,20 +254,12 @@ private theorem exists_mem_tile_region (h : IsParam q d α) (hu : IsVoltage (lat
   classical
   obtain ⟨z', hzT, hinv, hc⟩ := h.exists_mem_tile z
   have h1 : ∀ w, ∀ l ∈ lattice d α,
-      (w + l ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε) := fun w l hl ↦
-    mem_region_isometry_iff (LinearIsometryEquiv.refl ℝ ℂ) l (fun x ↦ add_mem_lattice_iff hl)
-  have h2 : ∀ w, (α * w ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε) := by
-    intro w
-    obtain ⟨a, ha⟩ : ∃ a : Circle, (a : ℂ) = α :=
-      ⟨⟨α, mem_sphere_zero_iff_norm.2 h.norm_eq_one⟩, rfl⟩
-    have := mem_region_isometry_iff (P := lattice d α) (ε := ε) (rotation a) 0 (z := w)
-      (fun x ↦ by rw [add_zero, rotation_apply, ha]; exact h.mul_mem_iff)
-    rwa [add_zero, rotation_apply, ha] at this
-  have h3 : ∀ w, (conj w ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε) := by
-    intro w
-    have := mem_region_isometry_iff (P := lattice d α) (ε := ε) conjLIE 0 (z := w)
-      (fun x ↦ by rw [add_zero, conjLIE_apply]; exact h.conj_mem_iff)
-    rwa [add_zero, conjLIE_apply] at this
+      (w + l ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε) := fun _ _ hl ↦
+    add_mem_region_lattice_iff hl
+  have h2 : ∀ w, (α * w ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε) :=
+    fun _ ↦ h.mul_mem_region_iff
+  have h3 : ∀ w, (conj w ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε) :=
+    fun _ ↦ h.conj_mem_region_iff
   have hmem : z' ∈ region (lattice d α) ε := by
     have := hinv (fun w ↦ w ∈ region (lattice d α) ε) (fun w l hl ↦ propext (h1 w l hl))
       (fun w ↦ propext (h2 w)) (fun w ↦ propext (h3 w))

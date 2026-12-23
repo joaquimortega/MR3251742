@@ -29,6 +29,7 @@ variable {ε : ℝ} {u : ℂ → ℝ}
 /-- The part of the triangle outside the pads. -/
 private def cell (ε : ℝ) : Set ℂ := tile 6 triSide ∩ {z | ε ≤ ‖z‖}
 
+/-- A point of the triangle which is between the pads is at distance at least `ε` from `0`. -/
 private theorem mem_cell {z : ℂ} (hzT : z ∈ tile 6 triSide)
     (hz : z ∈ region triangularLattice ε) : z ∈ cell ε ∩ region triangularLattice ε := by
   refine ⟨⟨hzT, ?_⟩, hz⟩
@@ -63,12 +64,8 @@ private theorem fderiv_nonneg_tile (hu : IsVoltage triangularLattice ε u) (hε 
   · filter_upwards [hmin] with δ hδ w hw
     exact hδ w hw.1.1 hw.2
 
+/-- `d₂` is a centre of the triangular arrangement. -/
 private theorem triSide_mem : (triSide : ℂ) ∈ triangularLattice := ⟨1, 0, by simp⟩
-
-private theorem exp_pi_div_three : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
-  rw [show (π / 3 * I : ℂ) = ((π / 3 : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I,
-    ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-  push_cast; ring
 
 /-- The unit vector along the median. -/
 private def tVec : ℂ := ⟨√3 / 2, 1 / 2⟩
@@ -76,24 +73,28 @@ private def tVec : ℂ := ⟨√3 / 2, 1 / 2⟩
 /-- The unit normal to the median which points into the triangle. -/
 private def nVec : ℂ := ⟨1 / 2, -(√3 / 2)⟩
 
+/-- The reflection `z ↦ α conj z` fixes the unit vector along the median. -/
 private theorem mul_conj_tVec : exp (π / 3 * I) * conj tVec = tVec := by
-  rw [exp_pi_div_three]
+  rw [exp_pi_div_three_mul_I]
   apply Complex.ext <;> simp [tVec] <;> ring_nf
   rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
   ring
 
+/-- The reflection `z ↦ α conj z` changes the sign of the unit normal to the median. -/
 private theorem mul_conj_nVec : exp (π / 3 * I) * conj nVec = -nVec := by
-  rw [exp_pi_div_three]
+  rw [exp_pi_div_three_mul_I]
   apply Complex.ext <;> simp [nVec] <;> ring_nf
   rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
   ring
 
+/-- The direction `1` in the orthonormal basis along and normal to the median. -/
 private theorem one_eq_tVec_nVec : (1 : ℂ) = (√3 / 2) • tVec + (1 / 2 : ℝ) • nVec := by
   have hs : √3 * √3 = 3 := Real.mul_self_sqrt (by norm_num)
   apply Complex.ext <;> simp [tVec, nVec]
   · linear_combination (-1 / 4 : ℝ) * hs
   · ring
 
+/-- The direction `i` in the orthonormal basis along and normal to the median. -/
 private theorem I_eq_tVec_nVec : I = (1 / 2 : ℝ) • tVec - (√3 / 2) • nVec := by
   have hs : √3 * √3 = 3 := Real.mul_self_sqrt (by norm_num)
   apply Complex.ext <;> simp [tVec, nVec]
@@ -105,6 +106,7 @@ private theorem eq_smul_tVec {z : ℂ} (hz : z.im = z.re / √3) : z = (2 * z.re
   have h3 : (√3 : ℝ) ≠ 0 := by positivity
   apply Complex.ext <;> simp [tVec, hz] <;> field_simp
 
+/-- The reflection `z ↦ α conj z` fixes the points of the median. -/
 private theorem mul_conj_median {z : ℂ} (hz : z.im = z.re / √3) :
     exp (π / 3 * I) * conj z = z := by
   conv_rhs => rw [eq_smul_tVec hz, ← mul_conj_tVec]
@@ -311,16 +313,10 @@ theorem IsVoltage.fderiv_one_nonpos_triangular (hu : IsVoltage triangularLattice
         fderiv ℝ u y (-1) + δ * (triSide ^ 2 - (y.im - 0) ^ 2)
       rcases le_or_gt 0 y.im with hy0 | hy0
       · exact hmin (mem_cell (mem_tile_six.2 ⟨hy0, hym.le, hyx.le⟩) hy)
-      have hc : conj y ∈ region triangularLattice ε := by
-        have := h.neg_conj_add_mem_region zero_mem_lattice
-          (h.neg_conj_add_mem_region zero_mem_lattice hy)
-        have hmem := (mem_region_isometry_iff (ε := ε) (P := triangularLattice) conjLIE 0
-          (fun x ↦ by rw [add_zero, conjLIE_apply]; exact h.conj_mem_iff)).2 hy
-        rwa [add_zero, conjLIE_apply] at hmem
+      have hc : conj y ∈ region triangularLattice ε := h.conj_mem_region_iff.2 hy
       have hd' : fderiv ℝ u (conj y) (-1) = fderiv ℝ u y (-1) := by
-        have := hu.fderiv_isometry hP ⟨0, zero_mem_lattice⟩ hε conjLIE 0
-          (fun x ↦ by rw [add_zero, conjLIE_apply]; exact h.conj_mem_iff) hy (-1)
-        rwa [add_zero, conjLIE_apply, conjLIE_apply, map_neg conj, map_one] at this
+        have := hu.fderiv_conj h hε hy (-1)
+        rwa [map_neg conj, map_one] at this
       have : fderiv ℝ u w (-1) + δ * (triSide ^ 2 - (w.im - 0) ^ 2) ≤
           fderiv ℝ u (conj y) (-1) + δ * (triSide ^ 2 - ((conj y).im - 0) ^ 2) :=
         hmin (mem_cell (mem_tile_six.2 ⟨by rw [conj_im]; linarith,
@@ -390,9 +386,8 @@ theorem IsVoltage.fderiv_I_nonpos_triangular (hu : IsVoltage triangularLattice �
       have hδp := mul_pos hδ (hp w hwT)
       rcases hw0.eq_or_lt with hy | hy
       · have hs : conj w = w := Complex.ext (by simp) (by simp [← hy])
-        have h0 := hu.fderiv_isometry hP ⟨0, zero_mem_lattice⟩ hε conjLIE 0
-          (fun x ↦ by rw [add_zero, conjLIE_apply]; exact h.conj_mem_iff) hw I
-        rw [add_zero, conjLIE_apply, conjLIE_apply, hs, conj_I, map_neg] at h0
+        have h0 := hu.fderiv_conj h hε hw I
+        rw [hs, conj_I, map_neg] at h0
         rw [map_neg] at hneg
         linarith
       rcases hw1.lt_or_eq with hm | hm

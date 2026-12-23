@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import VoltageDrop.Dirichlet.Maximum
-public import VoltageDrop.Lattice.Basic
 
 /-!
 # The fundamental triangle
@@ -16,8 +15,9 @@ group of symmetries of each of the two lattices. See `blueprint/D_location.md`.
 
 ## Implementation notes
 
-The file also contains the identities for the derivatives under the reflections of the lattices,
-used in `Triangle`, and the two rotations of the centre, used in `Center`.
+The file also contains the invariance of the domain and of the solution under the symmetries of the
+lattices, the identities for the derivatives under the reflections, used in `Square` and `Triangle`,
+and the two rotations of the centre, used in `Center`.
 -/
 
 open Complex Set Metric Filter Topology
@@ -28,6 +28,10 @@ open scoped InnerProductSpace Laplacian Real ComplexConjugate
 namespace VoltageDrop
 
 variable {q : ℕ} {d ε : ℝ} {α : ℂ} {u : ℂ → ℝ}
+
+/-- The square lattice is the lattice of the first case of (4.3). -/
+theorem squareLattice_eq_lattice : squareLattice = lattice ((1 : ℝ) : ℂ) I := by
+  rw [ofReal_one, squareLattice]
 
 /-- The closed triangle with vertices `0`, `d / 2` and the centre `b` of the cell. -/
 def tile (q : ℕ) (d : ℝ) : Set ℂ := {z | 0 ≤ z.im ∧ z.im ≤ Real.tan (π / q) * z.re ∧ z.re ≤ d / 2}
@@ -101,15 +105,11 @@ theorem IsParam.norm_le_norm_sub_of_mem_tile (h : IsParam q d α) {z l : ℂ}
       have B : ((m + n : ℤ) : ℝ) ≤ ((m ^ 2 + m * n + n ^ 2 : ℤ) : ℝ) := by
         exact_mod_cast (show m + n ≤ m ^ 2 + m * n + n ^ 2 by nlinarith)
       push_cast at A B
-      have hα : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
-        rw [show (π / 3 * I : ℂ) = ((π / 3 : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I,
-          ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-        push_cast; ring
       set l : ℂ := m * triSide + n * (exp (π / 3 * I) * triSide) with hldef
       have hre : l.re = triSide * (m + n / 2) := by
-        rw [hldef, hα]; simp; ring
+        rw [hldef, exp_pi_div_three_mul_I]; simp; ring
       have him : l.im = triSide * (n * √3 / 2) := by
-        rw [hldef, hα]; simp; ring
+        rw [hldef, exp_pi_div_three_mul_I]; simp; ring
       have hN : normSq l = triSide ^ 2 * (m ^ 2 + m * n + n ^ 2) := by
         rw [normSq_apply, hre, him]
         linear_combination (triSide ^ 2 * (n : ℝ) ^ 2 / 4) * hs
@@ -257,10 +257,6 @@ theorem exp_mul_center_add_mem :
     exp (π / 3 * I) * center 6 triSide + center 6 triSide ∈
       lattice (triSide : ℂ) (exp (π / 3 * I)) := by
   refine ⟨0, 1, ?_⟩
-  have hα : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
-    rw [show (π / 3 * I : ℂ) = ((π / 3 : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I,
-      ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-    push_cast; ring
   have hs : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by
     exact_mod_cast Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
   have hc : center 6 triSide = triSide / 2 * (1 + √3 / 3 * I) := by
@@ -268,7 +264,7 @@ theorem exp_mul_center_add_mem :
       rw [Real.sqrt_div_self', one_div]
     rw [center, Nat.cast_ofNat, Real.tan_pi_div_six, e]
     push_cast; ring
-  rw [hα, hc]
+  rw [exp_pi_div_three_mul_I, hc]
   push_cast
   linear_combination ((triSide : ℂ) / 12 * I ^ 2) * hs + ((triSide : ℂ) / 4) * I_sq
 
@@ -361,6 +357,27 @@ theorem IsParam.two_mul_lt_norm_sub (h : IsParam q d α) (hεd : ε < d / 2) :
   have := h.le_norm hmem (sub_ne_zero.2 hab)
   linarith
 
+/-- Translations by points of the lattice preserve the domain. -/
+theorem add_mem_region_lattice_iff {w l : ℂ} (hl : l ∈ lattice d α) :
+    w + l ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε :=
+  mem_region_isometry_iff (LinearIsometryEquiv.refl ℝ ℂ) l fun _ ↦ add_mem_lattice_iff hl
+
+/-- Multiplication by `α` preserves the domain. -/
+theorem IsParam.mul_mem_region_iff (h : IsParam q d α) {w : ℂ} :
+    α * w ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε := by
+  obtain ⟨a, rfl⟩ : ∃ a : Circle, (a : ℂ) = α :=
+    ⟨⟨α, mem_sphere_zero_iff_norm.2 h.norm_eq_one⟩, rfl⟩
+  have := mem_region_isometry_iff (P := lattice d a) (ε := ε) (rotation a) 0 (z := w)
+    fun x ↦ by rw [add_zero, rotation_apply]; exact h.mul_mem_iff
+  rwa [add_zero, rotation_apply] at this
+
+/-- Conjugation preserves the domain. -/
+theorem IsParam.conj_mem_region_iff (h : IsParam q d α) {w : ℂ} :
+    conj w ∈ region (lattice d α) ε ↔ w ∈ region (lattice d α) ε := by
+  have := mem_region_isometry_iff (P := lattice d α) (ε := ε) conjLIE 0 (z := w)
+    fun x ↦ by rw [add_zero, conjLIE_apply]; exact h.conj_mem_iff
+  rwa [add_zero, conjLIE_apply] at this
+
 /-- The solution is periodic. -/
 theorem IsVoltage.add_lattice (h : IsParam q d α) (hu : IsVoltage (lattice d α) ε u) (hε : 0 < ε)
     {z l : ℂ} (hz : z ∈ region (lattice d α) ε) (hl : l ∈ lattice d α) :
@@ -402,6 +419,14 @@ theorem IsVoltage.fderiv_neg_conj_add (h : IsParam q d α) (hu : IsVoltage (latt
     (conjLIE.trans (LinearIsometryEquiv.neg ℝ)) c (fun w ↦ by
       change -conj w + c ∈ lattice d α ↔ w ∈ lattice d α
       rw [add_mem_lattice_iff hc, neg_mem_lattice_iff, h.conj_mem_iff]) hz v
+
+/-- The derivative of the solution under conjugation. -/
+theorem IsVoltage.fderiv_conj (h : IsParam q d α) (hu : IsVoltage (lattice d α) ε u)
+    (hε : 0 < ε) {z : ℂ} (hz : z ∈ region (lattice d α) ε) (v : ℂ) :
+    fderiv ℝ u (conj z) (conj v) = fderiv ℝ u z v := by
+  have := hu.fderiv_isometry h.locFinite ⟨0, zero_mem_lattice⟩ hε conjLIE 0
+    (fun w ↦ by rw [add_zero, conjLIE_apply]; exact h.conj_mem_iff) hz v
+  rwa [add_zero, conjLIE_apply, conjLIE_apply] at this
 
 /-- The derivative of the solution under the reflection `z ↦ α conj z` in the line `ℝ b`. -/
 theorem IsVoltage.fderiv_mul_conj (h : IsParam q d α) (hu : IsVoltage (lattice d α) ε u)

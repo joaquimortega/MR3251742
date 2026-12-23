@@ -77,26 +77,6 @@ private theorem harmonicOnNhd_of_odd {W : ℂ → ℝ} {r : ℝ} (hc : Continuou
     exact InnerProductSpace.HarmonicOnNhd.setAverage_ball_eq
       (fun y hy ↦ hsub y (closedBall_subset_ball hρ.2 hy)) hρ.1
 
-/-- The Laplacian of `|z - a|²` is `4`. -/
-private theorem laplacian_norm_sub_sq (a z : ℂ) : Δ (fun w : ℂ ↦ ‖w - a‖ ^ 2) z = 4 := by
-  have h1 : fderiv ℝ (fun w : ℂ ↦ ‖w - a‖ ^ 2) = fun w ↦ (2 : ℝ) • innerSL ℝ (w - a) := by
-    ext1 w
-    have := ((hasFDerivAt_id (𝕜 := ℝ) w).sub_const a).norm_sq
-    rw [show (fun w : ℂ ↦ ‖w - a‖ ^ 2) = fun x ↦ ‖id x - a‖ ^ 2 from rfl, this.fderiv,
-      two_smul, two_smul]
-    rfl
-  have h2 : HasFDerivAt (fun w : ℂ ↦ (2 : ℝ) • innerSL ℝ (w - a))
-      ((2 : ℝ) • (innerSL ℝ : ℂ →L[ℝ] ℂ →L[ℝ] ℝ)) z := by
-    have h3 := (innerSL ℝ : ℂ →L[ℝ] ℂ →L[ℝ] ℝ).hasFDerivAt.comp z
-      ((hasFDerivAt_id (𝕜 := ℝ) z).sub_const a)
-    exact h3.const_smul (2 : ℝ)
-  simp only [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane,
-    iteratedFDeriv_two_apply, h1, h2.fderiv, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, smul_apply]
-  change 2 * ⟪(1 : ℂ), 1⟫_ℝ + 2 * ⟪I, I⟫_ℝ = 4
-  rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, norm_one, Complex.norm_I]
-  norm_num
-
 /-- **Schwarz reflection** in a circle for a harmonic function which vanishes on the circle. -/
 theorem exists_harmonicAt_eventuallyEq {a z₀ : ℂ} (hε : 0 < ε) (hz₀ : ‖z₀ - a‖ = ε) {w : ℂ → ℝ}
     {U : Set ℂ} (hU : U ∈ 𝓝 z₀)
@@ -186,7 +166,7 @@ theorem exists_harmonicAt_eventuallyEq {a z₀ : ℂ} (hε : 0 < ε) (hz₀ : �
   simp only [hW₀, ite_eq_left hre, hφg]
 
 /-- The Laplacian of `(|z - a|² - ε²) / 4` is `1`. -/
-private theorem laplacian_quadratic (a : ℂ) (ε : ℝ) (z : ℂ) :
+private theorem laplacian_norm_sub_sq_sub_sq_div (a : ℂ) (ε : ℝ) (z : ℂ) :
     Δ (fun w : ℂ ↦ ((‖w - a‖ ^ 2 - ε ^ 2) / 4 : ℝ)) z = 1 := by
   have h1 : (fun w : ℂ ↦ ((‖w - a‖ ^ 2 - ε ^ 2) / 4 : ℝ)) =
       (4 : ℝ)⁻¹ • ((fun w : ℂ ↦ ‖w - a‖ ^ 2) - fun _ ↦ ε ^ 2) := by
@@ -197,7 +177,8 @@ private theorem laplacian_quadratic (a : ℂ) (ε : ℝ) (z : ℂ) :
   have h3 : ContDiffAt ℝ 2 (fun _ : ℂ ↦ ε ^ 2) z := contDiffAt_const
   have h4 : ContDiffAt ℝ 2 ((fun w : ℂ ↦ ‖w - a‖ ^ 2) - fun _ ↦ ε ^ 2) z := h2.sub h3
   rw [h1, InnerProductSpace.laplacian_smul _ h4, h2.laplacian_sub h3,
-    laplacian_norm_sub_sq, InnerProductSpace.laplacian_const]
+    TauCeti.laplacian_norm_sub_sq, InnerProductSpace.laplacian_const,
+    Complex.finrank_real_complex]
   norm_num
 
 /-- A real linear form on the plane which vanishes on the tangent of a circle is a multiple of the
@@ -228,44 +209,18 @@ private theorem IsVoltage.exists_contDiffAt_eventuallyEq (hu : IsVoltage P ε u)
       (∀ᶠ z in 𝓝 z₀, ‖z - a‖ = ε → u z = 0) ∧ u z₀ = 0 ∧
       ∀ᶠ t : ℝ in 𝓝[>] 0, a + (1 + t : ℝ) * (z₀ - a) ∈ region P ε := by
   have hΩ := hP.isOpen_region ε
-  set U := region (P \ {a}) ε with hUdef
-  have hP' : LocFinite (P \ {a}) := fun R ↦
-    (hP R).subset (inter_subset_inter_left _ sdiff_subset)
-  have hUo : IsOpen U := hP'.isOpen_region ε
-  have hUΩ : ∀ z ∈ U, ε < ‖z - a‖ → z ∈ region P ε := by
-    intro z hz hza
-    rw [mem_region_iff]
-    intro b hb
-    by_cases hba : b = a
-    · rwa [hba]
-    · exact mem_region_iff.1 hz b ⟨hb, hba⟩
-  have hz₀U : z₀ ∈ U := by
-    rw [hUdef, mem_region_iff]
-    rintro b ⟨hb, hba⟩
-    have h1 := hsep b hb (Ne.symm hba)
-    have h2 : ‖a - b‖ ≤ ‖z₀ - a‖ + ‖z₀ - b‖ := by
-      rw [norm_sub_rev z₀ a]; exact norm_sub_le_norm_sub_add_norm_sub a z₀ b
-    linarith
-  set γ : ℂ → ℝ → ℂ := fun z t ↦ a + (1 + t : ℝ) * (z - a)
-  have hγt : ∀ z, Tendsto (γ z) (𝓝[>] 0) (𝓝 z) := by
-    intro z
-    have : Continuous (γ z) := by fun_prop
-    have h0 : γ z 0 = z := by simp [γ]
-    have h := (this.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-    rwa [h0] at h
-  have hγΩ : ∀ z ∈ U, ‖z - a‖ = ε → ∀ᶠ t in 𝓝[>] 0, γ z t ∈ region P ε := by
-    intro z hz hza
-    filter_upwards [(hγt z).eventually (hUo.mem_nhds hz), self_mem_nhdsWithin]
-      with t ht (htpos : 0 < t)
-    refine hUΩ _ ht ?_
-    have : γ z t - a = (1 + t : ℝ) * (z - a) := by simp [γ]
-    rw [this, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), hza]
-    nlinarith
+  set U := region (P \ {a}) ε
+  have hUo : IsOpen U := (hP.sdiff {a}).isOpen_region ε
+  have hUΩ : ∀ z ∈ U, ε < ‖z - a‖ → z ∈ region P ε := fun z hz ↦
+    mem_region_of_mem_region_sdiff hz
+  have hz₀U : z₀ ∈ U := mem_region_sdiff_singleton hsep hz₀.le
+  have hγΩ : ∀ z ∈ U, ‖z - a‖ = ε → ∀ᶠ t : ℝ in 𝓝[>] 0, a + (1 + t : ℝ) * (z - a) ∈ region P ε :=
+    fun z hz ↦ hP.eventually_mem_region_of_norm_sub_eq hε hz
   have hcl : ∀ z ∈ U, ε ≤ ‖z - a‖ → z ∈ closure (region P ε) := by
     intro z hz hza
     rcases hza.lt_or_eq with h | h
     · exact subset_closure (hUΩ z hz h)
-    · exact mem_closure_of_tendsto (hγt z) (hγΩ z hz h.symm)
+    · exact mem_closure_of_tendsto (tendsto_add_one_add_mul_sub a z) (hγΩ z hz h.symm)
   have hfr : ∀ z ∈ U, ‖z - a‖ = ε → u z = 0 := by
     intro z hz hza
     refine hu.eq_zero z ?_
@@ -275,7 +230,7 @@ private theorem IsVoltage.exists_contDiffAt_eventuallyEq (hu : IsVoltage P ε u)
   set p : ℂ → ℝ := fun z ↦ (‖z - a‖ ^ 2 - ε ^ 2) / 4
   have hpc : ContDiff ℝ 2 p :=
     (((contDiff_id.sub contDiff_const).norm_sq ℝ).sub contDiff_const).div_const 4
-  have hpΔ : ∀ z, Δ p z = 1 := laplacian_quadratic a ε
+  have hpΔ : ∀ z, Δ p z = 1 := laplacian_norm_sub_sq_sub_sq_div a ε
   have hwh : ∀ z ∈ U, ε < ‖z - a‖ → InnerProductSpace.HarmonicAt (fun z ↦ u z - p z) z := by
     intro z hz hza
     have hzΩ := hUΩ z hz hza

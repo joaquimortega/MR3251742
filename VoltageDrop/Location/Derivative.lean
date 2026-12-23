@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import VoltageDrop.Dirichlet.Boundary
+import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
 
 /-!
 # A minimum principle for derivatives of the solution
@@ -31,12 +32,6 @@ namespace VoltageDrop
 
 variable {P : Set ℂ} {ε : ℝ} {u : ℂ → ℝ}
 
-/-- A real linear form is harmonic. -/
-private theorem laplacian_clm (L : ℂ →L[ℝ] ℝ) (z : ℂ) : Δ (L : ℂ → ℝ) z = 0 := by
-  have h : fderiv ℝ (L : ℂ → ℝ) = fun _ ↦ L := funext fun x ↦ L.fderiv
-  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane]
-  simp [iteratedFDeriv_two_apply, h]
-
 /-- The derivative of `|z|² / 4`. -/
 private theorem hasFDerivAt_norm_sq_div (z : ℂ) :
     HasFDerivAt (fun w : ℂ ↦ ‖w‖ ^ 2 / 4) ((1 / 2 : ℝ) • innerSL ℝ z) z := by
@@ -49,16 +44,11 @@ private theorem hasFDerivAt_norm_sq_div (z : ℂ) :
 
 /-- The Laplacian of `|z|² / 4` is `1`. -/
 private theorem laplacian_norm_sq_div (z : ℂ) : Δ (fun w : ℂ ↦ (‖w‖ ^ 2 / 4 : ℝ)) z = (1 : ℝ) := by
-  set B : ℂ →L[ℝ] ℂ →L[ℝ] ℝ := (1 / 2 : ℝ) • innerSL ℝ
-  have h : fderiv ℝ (fun w : ℂ ↦ (‖w‖ ^ 2 / 4 : ℝ)) = ⇑B :=
-    funext fun x ↦ (hasFDerivAt_norm_sq_div x).fderiv
-  have hBv : ∀ v : ℂ, B v v = ‖v‖ ^ 2 / 2 := fun v ↦ by
-    change (1 / 2 : ℝ) * ⟪v, v⟫_ℝ = _
-    rw [real_inner_self_eq_norm_sq]; ring
-  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane]
-  simp only [iteratedFDeriv_two_apply, h, B.fderiv, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [hBv, hBv, norm_one, norm_I]
+  have e : (fun w : ℂ ↦ (‖w‖ ^ 2 / 4 : ℝ)) = (4 : ℝ)⁻¹ • fun w : ℂ ↦ ‖w‖ ^ 2 := by
+    funext w
+    rw [Pi.smul_apply, smul_eq_mul, inv_mul_eq_div]
+  rw [e, InnerProductSpace.laplacian_smul _ (contDiff_norm_sq ℝ).contDiffAt,
+    TauCeti.laplacian_norm_sq, Complex.finrank_real_complex]
   norm_num
 
 /-- `u - |z|² / 4` is harmonic between the pads. -/
@@ -119,65 +109,22 @@ theorem IsVoltage.laplacian_fderiv (hu : IsVoltage P ε u) (hP : LocFinite P) {z
     rw [Pi.add_apply, h4, ← h5]
     exact (sub_add_cancel _ _).symm
   rw [(InnerProductSpace.laplacian_congr_nhds e).eq_of_nhds, h1.1.laplacian_add h2,
-    laplacian_clm, add_zero]
+    congrFun L.laplacian z, Pi.zero_apply, add_zero]
   exact h1.2.eq_of_nhds
 
 /-- A function with negative Laplacian at `z` does not have a local minimum at `z`. -/
 theorem not_isLocalMin_of_laplacian_neg {f : ℂ → ℝ} {z : ℂ} (hf : ContDiffAt ℝ 2 f z)
-    (hΔ : Δ f z < 0) : ¬IsLocalMin f z := by
-  intro hmin
-  have hsum : Δ f z = fderiv ℝ (fderiv ℝ f) z 1 1 + fderiv ℝ (fderiv ℝ f) z I I := by
-    simp [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane, iteratedFDeriv_two_apply]
-  obtain ⟨e, he⟩ : ∃ e : ℂ, fderiv ℝ (fderiv ℝ f) z e e < 0 := by
-    by_contra h
-    push Not at h
-    exact (add_nonneg (h 1) (h I)).not_gt (hsum ▸ hΔ)
-  have hline : ∀ t : ℝ, HasDerivAt (fun t : ℝ ↦ z + t • e) e t := fun t ↦ by
-    simpa using ((hasDerivAt_id t).smul_const e).const_add z
-  have hz0 : z + (0 : ℝ) • e = z := by simp
-  have ht : Tendsto (fun t : ℝ ↦ z + t • e) (𝓝 0) (𝓝 z) := by
-    simpa only [hz0] using (hline 0).continuousAt.tendsto
-  set g : ℝ → ℝ := fun t ↦ f (z + t • e)
-  have hder : deriv g =ᶠ[𝓝 0] fun t ↦ fderiv ℝ f (z + t • e) e := by
-    filter_upwards [ht.eventually (hf.eventually (by simp))] with t htf
-    exact ((htf.differentiableAt two_ne_zero).hasFDerivAt.comp_hasDerivAt t (hline t)).deriv
-  have h2 : deriv (deriv g) 0 = fderiv ℝ (fderiv ℝ f) z e e := by
-    rw [hder.deriv_eq]
-    have hd : HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) z) (z + (0 : ℝ) • e) := by
-      rw [hz0]
-      exact ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
-    have h3 : HasDerivAt (fun t : ℝ ↦ fderiv ℝ f (z + t • e))
-        (fderiv ℝ (fderiv ℝ f) z e) 0 := hd.comp_hasDerivAt (0 : ℝ) (hline 0)
-    exact ((ContinuousLinearMap.apply ℝ ℝ e).hasFDerivAt.comp_hasDerivAt (0 : ℝ) h3).deriv
-  have hgmin : IsLocalMin g 0 := by
-    have : IsLocalMin f (z + (0 : ℝ) • e) := by rwa [hz0]
-    exact this.comp_continuous (g := fun t : ℝ ↦ z + t • e) (hline 0).continuousAt
-  have hgc : ContinuousAt g 0 := by
-    have : ContinuousAt f (z + (0 : ℝ) • e) := by rw [hz0]; exact hf.continuousAt
-    exact this.comp (f := fun t : ℝ ↦ z + t • e) (hline 0).continuousAt
-  have hmax := isLocalMax_of_deriv_deriv_neg (h2 ▸ he) hgmin.deriv_eq_zero hgc
-  have hconst : g =ᶠ[𝓝 0] fun _ ↦ g 0 := by
-    filter_upwards [hgmin, hmax] with t h1 h2 using le_antisymm h2 h1
-  have h0 : deriv (deriv g) 0 = 0 := by
-    have : deriv g =ᶠ[𝓝 0] fun _ ↦ 0 := by
-      filter_upwards [hconst.eventuallyEq_nhds] with t ht
-      rw [ht.deriv_eq, deriv_const]
-    rw [this.deriv_eq, deriv_const]
-  exact he.ne (h2 ▸ h0)
+    (hΔ : Δ f z < 0) : ¬IsLocalMin f z :=
+  TauCeti.not_isLocalMin_of_laplacian_neg hf hΔ
 
 /-- The derivative along a line of a first derivative of the solution. -/
 theorem IsVoltage.hasDerivAt_fderiv_line (hu : IsVoltage P ε u) (hP : LocFinite P) {z : ℂ}
     (hz : z ∈ region P ε) (e w : ℂ) :
     HasDerivAt (fun s : ℝ ↦ fderiv ℝ u (z + s • e) w) (fderiv ℝ (fderiv ℝ u) z e w) 0 := by
-  have hf := hu.contDiffAt hP hz 2
-  have hline : HasDerivAt (fun s : ℝ ↦ z + s • e) e 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const e).const_add z
-  have hd : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) (z + (0 : ℝ) • e) := by
-    rw [zero_smul, add_zero]
-    exact ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
-  have h3 : HasDerivAt (fun s : ℝ ↦ fderiv ℝ u (z + s • e)) (fderiv ℝ (fderiv ℝ u) z e) 0 :=
-    hd.comp_hasDerivAt (0 : ℝ) hline
-  exact (ContinuousLinearMap.apply ℝ ℝ w).hasFDerivAt.comp_hasDerivAt (0 : ℝ) h3
+  have hd : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) z :=
+    (((hu.contDiffAt hP hz 2).fderiv_right (m := 1) (by norm_num)).differentiableAt
+      one_ne_zero).hasFDerivAt
+  exact ((ContinuousLinearMap.apply ℝ ℝ w).hasFDerivAt.comp z hd).hasLineDerivAt e
 
 /-- A derivative of the solution plus a small concave parabola has no local minimum between the
 pads. -/
@@ -195,7 +142,9 @@ theorem IsVoltage.not_isLocalMin_fderiv_add (hu : IsVoltage P ε u) (hP : LocFin
     have h := (((L.hasFDerivAt (x := y)).sub_const a).pow 2 |>.const_sub C).const_mul δ
     rw [h.fderiv]
     ext w
-    simp; ring
+    simp only [neg_apply, smul_apply, Nat.add_one_sub_one, pow_one, smul_eq_mul, Nat.cast_ofNat,
+      nsmul_eq_mul]
+    ring
   have h2 : HasFDerivAt (fun y ↦ (δ * -(2 * (L y - a))) • L)
       (((-(2 * δ)) • L).smulRight L) z := by
     have h := (((L.hasFDerivAt (x := z)).sub_const a).const_mul (-(2 * δ))).smul_const L

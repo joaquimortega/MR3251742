@@ -37,7 +37,7 @@ private theorem abs_le_of_frontier {U : Set ℂ} (hU : IsOpen U) (hUb : Bornolog
   exact abs_le'.2 ⟨h1, h2⟩
 
 /-- Exterior disc barrier at a point on the boundary of a pad. -/
-private theorem barrier_pad {U : Set ℂ} {a ξ : ℂ} (hε : 0 < ε) (hξ : ‖ξ - a‖ = ε)
+private theorem exists_isBarrier_pad {U : Set ℂ} {a ξ : ℂ} (hε : 0 < ε) (hξ : ‖ξ - a‖ = ε)
     (hU : ∀ x ∈ closure U, ε ≤ ‖x - a‖) : ∃ w, TauCeti.IsBarrier U ξ w := by
   set y : ℂ := a + (ξ - a) / 2 with hy
   have hξy : ξ - y = (ξ - a) / 2 := by rw [hy]; ring
@@ -64,7 +64,7 @@ private theorem barrier_pad {U : Set ℂ} {a ξ : ℂ} (hε : 0 < ε) (hξ : ‖
     exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) h4
 
 /-- Exterior disc barrier at a point of the large circle. -/
-private theorem barrier_disc {U : Set ℂ} {a ξ : ℂ} {R : ℝ} (hR : 0 < R) (hξ : ‖ξ - a‖ = R)
+private theorem exists_isBarrier_disc {U : Set ℂ} {a ξ : ℂ} {R : ℝ} (hR : 0 < R) (hξ : ‖ξ - a‖ = R)
     (hU : ∀ x ∈ closure U, ‖x - a‖ ≤ R) : ∃ w, TauCeti.IsBarrier U ξ w := by
   set y : ℂ := a + (2 : ℝ) • (ξ - a) with hy
   have hξy : ξ - y = -(ξ - a) := by rw [hy, two_smul]; ring
@@ -102,9 +102,9 @@ private theorem exists_harmonic_inter_ball (hP : LocFinite P) (hε : 0 < ε) {a 
     intro ξ hξ
     rcases frontier_inter_subset _ _ hξ with ⟨h1, -⟩ | ⟨-, h2⟩
     · obtain ⟨b, hb, hbε⟩ := hP.exists_norm_sub_eq h1
-      exact barrier_pad hε hbε fun x hx ↦
+      exact exists_isBarrier_pad hε hbε fun x hx ↦
         le_norm_sub_of_mem_closure (closure_mono inter_subset_left hx) b hb
-    · refine barrier_disc (a := a) hR ?_ fun x hx ↦ ?_
+    · refine exists_isBarrier_disc (a := a) hR ?_ fun x hx ↦ ?_
       · rw [← dist_eq_norm]; exact frontier_ball_subset_sphere h2
       · rw [← dist_eq_norm]
         exact closure_ball_subset_closedBall (closure_mono inter_subset_right hx)
@@ -135,13 +135,9 @@ private theorem abs_sub_le_log (hP : LocFinite P) (hε : 0 < ε) {a : ℂ} (ha :
   have hge : ∀ x ∈ closure U, ε ≤ ‖x - a‖ := fun x hx ↦
     le_norm_sub_of_mem_closure (closure_mono inter_subset_left hx) a ha
   have hharm : ∀ x ∈ closure U, InnerProductSpace.HarmonicAt
-      (fun z ↦ 2 * C / Real.log (R₁ / ε) * (Real.log ‖z - a‖ - Real.log ε)) x := by
-    intro x hx
-    have h1 : InnerProductSpace.HarmonicAt (fun z ↦ Real.log ‖z - a‖) x :=
-      (analyticAt_id.sub analyticAt_const).harmonicAt_log_norm
-        (norm_pos_iff.1 (hε.trans_le (hge x hx)))
-    exact (h1.sub (InnerProductSpace.harmonicAt_const (Real.log ε))).const_smul
-      (c := 2 * C / Real.log (R₁ / ε))
+      (fun z ↦ 2 * C / Real.log (R₁ / ε) * (Real.log ‖z - a‖ - Real.log ε)) x := fun x hx ↦
+    harmonicAt_mul_log_norm_sub_sub_log
+      (sub_ne_zero.1 (norm_pos_iff.1 (hε.trans_le (hge x hx)))) _ _
   refine abs_le_of_frontier (f := fun z ↦ f₂ z - f₁ z) hUo
     (isBounded_ball.subset inter_subset_right)
     (fun x hx ↦ (hf₂ x (hsub hx)).sub (hf₁ x hx)) ((hc₂.mono (closure_mono hsub)).sub hc₁)
