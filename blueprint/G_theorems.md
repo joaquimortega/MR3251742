@@ -24,3 +24,7 @@ Corollaries. `wellPosed_*`: existence and `IsVoltage.eqOn`. `maxDrop_scale`: `Is
 - `voltage_neg`: `IsVoltage.neg`. `areal_density_sides`: `tendsto_ncard_lattice`, `tendsto_ncard_hexagonal`. `lemma3_sums`: `latticeConst_four`, `latticeConst_six`. `hexagonal_value`: `hexConst_eq_sigma`, `Numerics/Constants`.
 - `location_*`: `center_mem_region`, `maxDrop_eq`, `eq_center_iff`, `center_four`, `center_six`; for the square `z+b∈Λ ⟺ z-b∈Λ` as `2b∈Λ`.
 - `claim_section6`: `z` in the closed triangle, `u(z)=u(b)` would give `z=±b+λ`; the only such point in the triangle is `b`: in the coordinates `z=(x+yα)d`, `x,y≥0`, `x+y≤1`, `b=(1/3,1/3)`; `(1/3+m,1/3+n)`: `m=n=0`; `(-1/3+m,-1/3+n)`: `m,n≥1`, sum `≥4/3>1`.
+
+## Implementation notes
+- `Density` imports `VoltageDrop.Lattice.Pair` (to use `PeriodPair.covolume_lattice` and the discreteness of the lattice).
+- `Main`: the errors in the three comparisons are bounded by private lemmas, one for each comparison, with the constants `2π (C_Y - C_M) ≥ 6.28 · 0.0131`, `2π (C_Y - C_H) ≥ 6.28 · 0.055`, `2π (C_M - C_H) ≥ 6.28 · 0.042`.

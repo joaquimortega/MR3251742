@@ -19,3 +19,8 @@ Paper: Section 5, (3.3). `Λ` triangular lattice of (4.3), `d₂=triSide`, `d₃
 - `hexConst_eq_sigma`: `redLattice=lattice(κd₂)α`, `A=d₃=κ(d₂-b)`, so `σ_R(A)=κσ_Λ(d₂-b)` (`sigma_mul_lattice`), `|σ_Λ(d₂-b)|=|σ_Λ(b)|` (`norm_sigma_add`: `|d₂-b|=|b|`), `d₃²/8=1/(6√3)=|b|²/4`, `log√2/(2π)=log2/(4π)`; `potential_center_triangular`, `hexConst_eq`.
 
 The paper has `O(ε³)` without a value of the constant; the explicit constant makes possible the comparison `V^S_max<V^H`.
+
+## Implementation notes
+- `Δv = 1` at the points of `R` is obtained by continuity of `Δv` from the points near them, which are not in `BR`, instead of computing the Laplacian of the formula valid near `0` and translating it; the smoothness is proved as written.
+- In the boundedness, the distance to `R` is bounded by `√2 d₂ = √3 d₃`.
+- Some facts on the lattices (`sqrt_three_mul_beta`, `hexSide_eq`, `triSide_sq`, `hexSide_sq`, `norm_center_eq`, …) are public lemmas of `Hexagon/Lattice`.
