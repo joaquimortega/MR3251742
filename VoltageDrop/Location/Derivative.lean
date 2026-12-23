@@ -36,6 +36,10 @@ theorem IsVoltage.laplacian_fderiv (hu : IsVoltage P ε u) (hP : LocFinite P) {z
 theorem not_isLocalMin_of_laplacian_neg {f : ℂ → ℝ} {z : ℂ} (hf : ContDiffAt ℝ 2 f z)
     (hΔ : Δ f z < 0) : ¬IsLocalMin f z := by sorry
 
+/-- **Section 2**: the voltage between the pads is negative. -/
+theorem IsVoltage.neg (hu : IsVoltage P ε u) (hP : LocFinite P) (hne : P.Nonempty) (hε : 0 < ε)
+    {z : ℂ} (hz : z ∈ region P ε) : u z < 0 := by sorry
+
 /-- **Minimum principle.** Let `K` be a compact set of points at distance at least `ε` from the
 centres of the pads, which are disjoint. Let `f` be a derivative of the solution and `p` a bounded
 function such that, for small `δ > 0`, no point of `K` between the pads is a minimum in `K` of

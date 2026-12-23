@@ -35,6 +35,12 @@ theorem tendsto_ncard_lattice {d α : ℂ} (hd : d ≠ 0) (hα : 0 < α.im) :
 theorem IsParam.hasUnitDensity {q : ℕ} {d : ℝ} {α : ℂ} (h : IsParam q d α) :
     HasUnitDensity (lattice d α) := by sorry
 
+/-- The density of the vertices of the hexagonal tiling with side `s`. -/
+theorem tendsto_ncard_hexagonal {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun R : ℝ ↦ (((lattice s (exp (π / 3 * I)) \
+      lattice (√3 * s * exp (π / 6 * I)) (exp (π / 3 * I))) ∩ closedBall 0 R).ncard : ℝ) /
+        (π * R ^ 2)) atTop (𝓝 (4 / (3 * √3 * s ^ 2))) := by sorry
+
 /-- The hexagonal arrangement has one pad per unit of area. -/
 theorem hasUnitDensity_hexagonalVertices : HasUnitDensity hexagonalVertices := by sorry
 

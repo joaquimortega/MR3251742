@@ -32,7 +32,7 @@ theorem sigma_eq_zero_iff (hd : d ≠ 0) (hα : 0 < α.im) {z : ℂ} :
     sigma (lattice d α) z = 0 ↔ z ∈ lattice d α := by sorry
 
 /-- The `σ`-function is odd. -/
-theorem sigma_neg (hd : d ≠ 0) (hα : 0 < α.im) (z : ℂ) :
+theorem sigma_neg (d α z : ℂ) :
     sigma (lattice d α) (-z) = -sigma (lattice d α) z := by sorry
 
 /-- `σ(z) = z s(z)` with `s` entire and `s(0) = 1`. -/

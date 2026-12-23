@@ -16,7 +16,6 @@ Make case distinctions `cases h`. Useful explicit values: `exp(π/3·I) = 1/2 + 
 - `le_norm`: `|md+nαd|² = d²(m²+n²)` or `d²(m²+mn+n²)`; a nonzero integral positive definite form is `≥1`.
 - `exists_norm_sub_le`: write `z = (x+yα)d` with `x,y` real (`y = Im z/(d Im α)`), `m=round x`, `n=round y`; `|x-m|,|y-n|≤1/2`, so `|z-l| ≤ d(1/2+1/2)`.
 - `finite_inter_closedBall`: from `Lattice/Pair` one has a `ℤ`-lattice (discrete, closed), or directly: `|z|≤R` bounds `m,n`. In this file do it directly: `|Im z| = |n| d Im α`, `|m|d ≤ |z|+|n|d`.
-- `summable_inv_norm_sub_pow`: Mathlib `ZLattice.summable_norm_sub_pow`-type lemmas for `ZLattice`/`Submodule.span ℤ` (search `summable_norm_pow`, `ZLattice.summable`), or compare with `EisensteinSeries.summable_norm...`. For the span use a private `PeriodPair`; importing `Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass` is allowed (it is in `Mathlib`).
 
 ## `Basic`, the centres
 `b = center q d = (d/2)(1+i tan(π/q))`, `tan(π/4)=1`, `tan(π/6)=1/√3` (`Real.tan_pi_div_four`, `Real.tan_pi_div_six`); `e^{πi/6} = √3/2+i/2`.
@@ -28,5 +27,6 @@ Make case distinctions `cases h`. Useful explicit values: `exp(π/3·I) = 1/2 + 
 ## `Pair`
 - `pair`: `d`, `αd` are independent over `ℝ` as `Im α>0` (`LinearIndependent.pair_iff`).
 - `coe_lattice_pair`: `PeriodPair.mem_lattice`.
+- `summable_inv_norm_sub_pow`: `ZLattice.summable_norm_sub_inv_pow` (`finrank ℤ L < n → Summable fun z ↦ ‖↑z - x‖⁻¹ ^ n`) for the lattice of `pair d α`, of rank 2.
 - `sigma_coe_lattice`: `L.weierstrassSigma z = z ∏' l : L.lattice, weierstrassFactor 2 (z/l)`; the factor of `l=0` is `weierstrassFactor 2 0 = 1` (Lean: `z/0=0`); `weierstrassFactor 2 w = (1-w)exp(w+w²/2)` (`Complex.logTaylor` at order 3, or a lemma of Tau Ceti's file `ElementaryFactor`). The product over `L.lattice` with a factor `1` at `0` is the product over the nonzero points: `tprod_subtype`/`tprod_eq_tprod_of_ne_one_bij`-type lemma (multiplicative version of `tsum_subtype_eq_of_support_subset`), which needs no convergence.
-- `zeta_coe_lattice`: `L.weierstrassZeta z = ∑' l, (1/(z-l)+1/l+z/l²)`; the term `l=0` is `1/z` (Lean: `1/0=0`). Convergence: `PeriodPair.hasSum_weierstrassZeta`. Split off one term: `Summable.tsum_eq_add_tsum_ite` or `tsum_eq_add_tsum_subtype`.
+- `zeta_coe_lattice`: `L.weierstrassZeta z = ∑' l, (1/(z-l)+1/l+z/l²)`; the term `l=0` is `1/z` (Lean: `1/0=0`). Convergence: `PeriodPair.hasSum_weierstrassZeta`. Split off one term: `Summable.tsum_eq_add_tsum_ite` or `Summable.tsum_subtype_add_tsum_subtype_compl`.

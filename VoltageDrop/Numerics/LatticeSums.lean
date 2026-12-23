@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import VoltageDrop.Lattice.Basic
+public import VoltageDrop.Lattice.Pair
 
 /-!
 # Numerical values of the lattice sums
@@ -42,6 +42,6 @@ theorem abs_latticeConst_six_sub_lt :
 
 /-- A bound for the constant of the cubic error term in the hexagonal arrangement (its value is
 `2.1988…`). -/
-theorem hexCubicConst_le : hexCubicConst ≤ 29 / 10 := by sorry
+theorem hexCubicConst_le : hexCubicConst ≤ 5 / 2 := by sorry
 
 end VoltageDrop

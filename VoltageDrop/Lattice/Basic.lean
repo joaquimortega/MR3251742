@@ -117,10 +117,6 @@ theorem IsParam.exists_norm_sub_le (h : IsParam q d α) (z : ℂ) :
 theorem IsParam.finite_inter_closedBall (h : IsParam q d α) (R : ℝ) :
     (lattice d α ∩ closedBall 0 R).Finite := by sorry
 
-/-- The sums `∑ |λ - a|^{-s}`, `s > 2`, over a lattice converge. -/
-theorem IsParam.summable_inv_norm_sub_pow (h : IsParam q d α) (a : ℂ) {s : ℕ} (hs : 2 < s) :
-    Summable fun l : lattice d α ↦ 1 / ‖(l : ℂ) - a‖ ^ s := by sorry
-
 /-! ## The centres -/
 
 /-- The point `(d / 2)(1 + i tan (π / q))`: the centre `b_s = (1 + i) / 2` of a square of the square

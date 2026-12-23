@@ -57,8 +57,8 @@ theorem IsParam.exists_weierstrassP_half (h : IsParam q d α) :
 def arcConst (q : ℕ) : ℝ := ∫ s in (0 : ℝ)..1, 1 / √(1 - s ^ q)
 
 /-- The half period in terms of `e = ℘(d / 2)`. -/
-theorem IsParam.arcConst_eq (h : IsParam q d α) {e : ℝ} (he : 0 < e)
-    (h2 : ℘[h.periodPair] (d / 2) = e) : arcConst q = √e * (d / 2) := by sorry
+theorem IsParam.arcConst_eq (h : IsParam q d α) {e : ℝ} (he : ℘[h.periodPair] (d / 2) = e) :
+    arcConst q = √e * (d / 2) := by sorry
 
 /-- The argument of `σ` at the centre `b` of the cell is that of `b`. -/
 theorem IsParam.sigma_center (h : IsParam q d α) :

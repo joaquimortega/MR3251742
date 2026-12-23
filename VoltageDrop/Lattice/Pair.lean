@@ -36,6 +36,10 @@ def pair (d α : ℂ) (hd : d ≠ 0) (hα : 0 < α.im) : PeriodPair where
 theorem coe_lattice_pair (hd : d ≠ 0) (hα : 0 < α.im) :
     ((pair d α hd hα).lattice : Set ℂ) = lattice d α := by sorry
 
+/-- The sums `∑ |λ - a|^{-s}`, `s > 2`, over a lattice converge. -/
+theorem summable_inv_norm_sub_pow (hd : d ≠ 0) (hα : 0 < α.im) (a : ℂ) {s : ℕ} (hs : 2 < s) :
+    Summable fun l : lattice d α ↦ 1 / ‖(l : ℂ) - a‖ ^ s := by sorry
+
 /-- The function (4.4) is the `σ`-function of Tau Ceti. -/
 theorem sigma_coe_lattice (L : PeriodPair) (z : ℂ) :
     sigma (L.lattice : Set ℂ) z = L.weierstrassSigma z := by sorry
