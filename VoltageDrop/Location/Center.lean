@@ -44,27 +44,20 @@ private theorem mem_region_of_mem_tile (h : IsParam q d α) (hεd : ε < d / 2) 
   · rwa [sub_zero]
   · exact hεd.trans_le (h.half_le_norm_sub_of_mem_tile hz ha ha0)
 
-/-- The real part of the centre of a cell. -/
-private theorem center_re : (center q d).re = d / 2 := by simp [center, -Complex.ofReal_tan]
-
-/-- The imaginary part of the centre of a cell. -/
-private theorem center_im : (center q d).im = Real.tan (π / q) * (d / 2) := by
-  simp [center, -Complex.ofReal_tan, mul_comm]
-
 /-- The centre of a cell is a vertex of the triangle. -/
 private theorem center_mem_tile (h : IsParam q d α) : center q d ∈ tile q d := by
   have ht := h.tan_pos
   have hd := h.pos
   refine ⟨?_, ?_, ?_⟩
-  · rw [center_im]; positivity
-  · rw [center_im, center_re]
-  · rw [center_re]
+  · rw [im_center]; positivity
+  · rw [im_center, re_center, mul_comm]
+  · rw [re_center]
 
 /-- The centre of the cell is between the pads. -/
 theorem IsParam.center_mem_region (h : IsParam q d α) (hεd : ε < d / 2) :
     center q d ∈ region (lattice d α) ε := by
   refine mem_region_of_mem_tile h hεd (center_mem_tile h) (hεd.trans_le ?_)
-  exact center_re.symm.le.trans (re_le_norm _)
+  exact (re_center q d).symm.le.trans (re_le_norm _)
 
 /-- A quadratic form in the plane of trace `1` which is invariant under a rotation by an angle
 different from `0` and `π` is half the square of the norm. -/
@@ -332,8 +325,8 @@ theorem IsVoltage.center_lt (h : IsParam q d α) (hu : IsVoltage (lattice d α) 
     rw [hz₁, Complex.real_smul, Complex.real_smul, mul_one, add_comm]
   have e3 : ((d / 2 : ℝ) : ℂ) + (t * (d / 2)) • I = center q d := by
     apply Complex.ext
-    · simp [center_re, -Complex.ofReal_div, -Complex.ofReal_mul]
-    · simp [center_im, ← htdef, -Complex.ofReal_div, -Complex.ofReal_mul]
+    · simp [re_center, -Complex.ofReal_div, -Complex.ofReal_mul]
+    · simp [im_center, ← htdef, mul_comm, -Complex.ofReal_div, -Complex.ofReal_mul]
   have h1 : u z₁ ≤ u z := by
     have := aH (left_mem_Icc.2 hx) (right_mem_Icc.2 hx) hx
     simpa only [e1, e2] using this
@@ -354,9 +347,9 @@ theorem IsVoltage.center_lt (h : IsParam q d α) (hu : IsVoltage (lattice d α) 
     · have := aV hs' (right_mem_Icc.2 hyd) hs'.2
       simpa only [e3] using this
   · refine hne (Complex.ext ?_ ?_)
-    · rw [center_re]
+    · rw [re_center]
       exact le_antisymm hx (le_of_mul_le_mul_left (heq' ▸ hyx) ht)
-    · rw [center_im, ← htdef, heq']
+    · rw [im_center, ← htdef, heq', mul_comm]
 
 /-- **Section 6.** The voltage is minimal at the centre of the cell. -/
 theorem IsVoltage.center_le (h : IsParam q d α) (hu : IsVoltage (lattice d α) ε u)

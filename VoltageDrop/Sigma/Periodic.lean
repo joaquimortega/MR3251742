@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import VoltageDrop.Sigma.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # Lemma 1, Lemma 2 and the periodic function `h`
@@ -250,21 +251,6 @@ private theorem IsParam.harmonicAt_log_norm_sigma (h : IsParam q d α) {z : ℂ}
   exact ((differentiable_sigma hd h.im_pos).analyticAt z).harmonicAt_log_norm
     fun h0 ↦ hz ((sigma_eq_zero_iff hd h.im_pos).1 h0)
 
-/-- `Δ |z|² = 4`. -/
-private theorem laplacian_norm_sq (z : ℂ) : Δ (fun w : ℂ ↦ ‖w‖ ^ 2) z = 4 := by
-  have h1 : fderiv ℝ (fun w : ℂ ↦ ‖w‖ ^ 2) = ⇑(2 • innerSL ℝ (E := ℂ)) :=
-    fderiv_norm_sq (F := ℂ)
-  have h2 : ∀ v : ℂ, iteratedFDeriv ℝ 2 (fun w : ℂ ↦ ‖w‖ ^ 2) z ![v, v] = 2 * ‖v‖ ^ 2 := by
-    intro v
-    rw [iteratedFDeriv_two_apply, h1, ContinuousLinearMap.fderiv]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, smul_apply, nsmul_eq_mul,
-      Nat.cast_ofNat]
-    exact congrArg (2 * ·) (real_inner_self_eq_norm_sq v)
-  rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane]
-  change iteratedFDeriv ℝ 2 _ z ![1, 1] + iteratedFDeriv ℝ 2 _ z ![I, I] = _
-  rw [h2, h2, norm_one, norm_I]
-  norm_num
-
 /-- `h` is smooth outside the lattice. -/
 theorem IsParam.contDiffAt_potential (h : IsParam q d α) {z : ℂ} (hz : z ∉ lattice d α) :
     ContDiffAt ℝ 2 (potential (lattice d α)) z := by
@@ -292,7 +278,7 @@ theorem IsParam.laplacian_potential (h : IsParam q d α) {z : ℂ} (hz : z ∉ l
     exact h2.const_smul _
   rw [e, h3.laplacian_add h4, InnerProductSpace.laplacian_smul _ h1.1,
     InnerProductSpace.laplacian_smul _ h2, h1.2.self_of_nhds,
-    laplacian_norm_sq]
+    TauCeti.laplacian_norm_sq, Complex.finrank_real_complex]
   norm_num
 
 /-- `h` is bounded at a positive distance from the lattice. -/
