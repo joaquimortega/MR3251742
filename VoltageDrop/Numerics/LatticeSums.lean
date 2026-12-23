@@ -11,7 +11,8 @@ public import VoltageDrop.Lattice.Basic
 # Numerical values of the lattice sums
 
 The values (4.22) and (4.23), and a bound for the constant of the hexagonal arrangement. The
-sums over the lines of the lattice are computed with the Lipschitz formula. See `blueprint/F_numerics.md`.
+sums over the lines of the lattice are computed with the Lipschitz formula. See
+`blueprint/F_numerics.md`.
 -/
 
 open Complex Set Metric Filter Topology
