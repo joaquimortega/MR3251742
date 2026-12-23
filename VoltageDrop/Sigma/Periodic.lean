@@ -17,9 +17,7 @@ the paper, from Legendre's identity and from the invariance of the lattice under
 ## Implementation notes
 
 (4.11) and (4.12) are both read off the private lemma `IsParam.zeta_eq_sum`, the expansion of `ζ`
-at an arbitrary point, symmetrised under `λ ↦ α^k λ`. The hypothesis `h` of
-`IsParam.potential_neg` is not used (`σ` is odd for every `d` and `α`); it only provides the dot
-notation.
+at an arbitrary point, symmetrised under `λ ↦ α^k λ`.
 -/
 
 open Complex Set Metric Filter Topology
@@ -248,7 +246,7 @@ theorem IsParam.potential_conj (h : IsParam q d α) (z : ℂ) :
   rw [potential, potential, h.sigma_conj, RCLike.norm_conj, RCLike.norm_conj]
 
 /-- `h` is even. -/
-theorem IsParam.potential_neg (h : IsParam q d α) (z : ℂ) :
+theorem potential_neg (d α z : ℂ) :
     potential (lattice d α) (-z) = potential (lattice d α) z := by
   rw [potential, potential, sigma_neg, norm_neg, norm_neg]
 
