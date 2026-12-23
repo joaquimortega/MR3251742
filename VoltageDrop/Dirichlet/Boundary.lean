@@ -35,7 +35,7 @@ theorem exists_harmonicAt_eventuallyEq {a z₀ : ℂ} (hε : 0 < ε) (hz₀ : �
 /-- The gradient of the solution has a limit at the boundary points of an isolated pad with centre
 `a`; it is a negative multiple of `z₀ - a`, or zero. -/
 theorem IsVoltage.exists_tendsto_fderiv (hu : IsVoltage P ε u) (hP : LocFinite P) (hε : 0 < ε)
-    {a z₀ : ℂ} (ha : a ∈ P) (hsep : ∀ b ∈ P, b ≠ a → 2 * ε < ‖b - a‖) (hz₀ : ‖z₀ - a‖ = ε) :
+    {a z₀ : ℂ} (ha : a ∈ P) (hsep : ∀ b ∈ P, a ≠ b → 2 * ε < ‖a - b‖) (hz₀ : ‖z₀ - a‖ = ε) :
     ∃ g ≤ (0 : ℝ), ∀ v : ℂ,
       Tendsto (fun z ↦ fderiv ℝ u z v) (𝓝[region P ε] z₀) (𝓝 (g * ⟪z₀ - a, v⟫_ℝ)) := by sorry
 

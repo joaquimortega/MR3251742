@@ -16,8 +16,8 @@ Statement-level definitions: `VoltageDrop/Defs.lean` (imports only Mathlib). The
 
 **Results of the literature.** None is a hypothesis. Proved here: the quasi-periodicity of `σ` and Legendre's identity (Hille; both are in Tau Ceti), the values of `σ` at the centres (Abramowitz–Stegun). The theorem of Lin and Wang on the critical points of the Green function of a torus, used by the paper in Section 6, is not needed.
 
-**Deviations from the proofs of the paper** (reasons in the documents and in NOTEBOOK.md): (1) "the solution" is the bounded solution, and the maximum principle is proved for bounded functions in the unbounded domain; (2) the positivity of the derivative along the medians in Section 6, triangular case, is proved directly for each radius and not by continuation in the radius, whose proof in the paper has gaps; (3) the error term in Section 5 has an explicit constant.
+**Deviations from the proofs of the paper** (reasons in the documents and in NOTEBOOK.md): (1) "the solution" is the bounded solution, and the maximum principle is proved for bounded functions in the unbounded domain; (2) the positivity of the derivative along the medians in Section 6, triangular case, is proved directly for each radius and not by continuation in the radius, of which the paper does not give some details; (3) the error term in Section 5 has an explicit constant.
 
-**Not formalized.** The physical model of Section 2 and the measurements of Section 3 (Table 1).
+**Not formalized.** The physical model of Section 2 and the measurements of Section 3 (Table 1). The remark on p. 548 that there are three saddle points at the midpoints of the sides of the triangle; it is not part of the Claim and has no proof in the paper.
 
 **Conventions.** Constants and functions as in the paper. `|z|` is `‖z‖`. `h` is `potential Λ`, `b` is `center q d` (`b_s`, `b_t`).

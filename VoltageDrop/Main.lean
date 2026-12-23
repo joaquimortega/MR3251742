@@ -198,7 +198,9 @@ theorem location_triangular (hε : 0 < ε) (hε' : ε < triSide / 2)
           z + 1 / √3 * exp (π / 6 * I) * triSide ∈ triangularLattice := by sorry
 
 /-- **The Claim of Section 6**: in the triangle with vertices at three neighbouring pads the voltage
-has only one minimum, at the centre of the triangle. -/
+has only one minimum, at the centre of the triangle. In the paper `u` is the solution of a mixed
+problem in the triangle, with zero normal derivative on the sides; by symmetry it is the restriction
+of the solution between the pads. -/
 theorem claim_section6 (hε : 0 < ε) (hε' : ε < triSide / 2) (hu : IsVoltage triangularLattice ε u)
     {z : ℂ} (hz : z ∈ region triangularLattice ε)
     (hzT : z ∈ convexHull ℝ {0, (triSide : ℂ), exp (π / 3 * I) * triSide})

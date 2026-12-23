@@ -56,6 +56,11 @@ theorem IsVoltage.apply_isometry (hu : IsVoltage P ε u) (hP : LocFinite P) (hne
     (hε : 0 < ε) (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀ z, T z + c ∈ P ↔ z ∈ P) {z : ℂ}
     (hz : z ∈ closure (region P ε)) : u (T z + c) = u z := by sorry
 
+/-- The derivative of the solution has the symmetries of the set of centres. -/
+theorem IsVoltage.fderiv_isometry (hu : IsVoltage P ε u) (hP : LocFinite P) (hne : P.Nonempty)
+    (hε : 0 < ε) (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀ z, T z + c ∈ P ↔ z ∈ P) {z : ℂ}
+    (hz : z ∈ region P ε) (v : ℂ) : fderiv ℝ u (T z + c) (T v) = fderiv ℝ u z v := by sorry
+
 /-- **The scaling law of Section 2.** -/
 theorem IsVoltage.scale (hu : IsVoltage P ε u) {r : ℝ} (hr : 0 < r) :
     IsVoltage ((fun z ↦ r * z) '' P) (r * ε) fun w ↦ r ^ 2 * u (w / r) := by sorry

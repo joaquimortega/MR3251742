@@ -45,6 +45,10 @@ theorem LocFinite.mem_closure_region (hP : LocFinite P) (hε : 0 < ε)
     (hsep : ∀ a ∈ P, ∀ b ∈ P, a ≠ b → 2 * ε < ‖a - b‖) {z : ℂ} (hz : ∀ a ∈ P, ε ≤ ‖z - a‖) :
     z ∈ closure (region P ε) := by sorry
 
+/-- An isometry `z ↦ T z + c` which preserves the set of centres preserves the domain. -/
+theorem mem_region_isometry_iff (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀ z, T z + c ∈ P ↔ z ∈ P) {z : ℂ} :
+    T z + c ∈ region P ε ↔ z ∈ region P ε := by sorry
+
 /-- The two lattices are locally finite. -/
 theorem IsParam.locFinite {q : ℕ} {d : ℝ} {α : ℂ} (h : IsParam q d α) :
     LocFinite (lattice d α) := by sorry

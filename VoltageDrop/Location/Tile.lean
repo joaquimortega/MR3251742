@@ -29,11 +29,14 @@ def tile (q : ℕ) (d : ℝ) : Set ℂ := {z | 0 ≤ z.im ∧ z.im ≤ Real.tan 
 /-- The triangle is compact. -/
 theorem IsParam.isCompact_tile (h : IsParam q d α) : IsCompact (tile q d) := by sorry
 
-/-- The only pad that meets the triangle is the one with centre `0`. -/
-theorem IsParam.lt_norm_sub_of_mem_tile (h : IsParam q d α) (hεd : ε < d / 2) {z l : ℂ}
-    (hz : z ∈ tile q d) (hl : l ∈ lattice d α) (h0 : l ≠ 0) : ε < ‖z - l‖ := by sorry
+/-- The points of the lattice different from `0` are at distance at least `d / 2` from the
+triangle, so the only pad that meets the triangle is the one with centre `0`. -/
+theorem IsParam.half_le_norm_sub_of_mem_tile (h : IsParam q d α) {z l : ℂ}
+    (hz : z ∈ tile q d) (hl : l ∈ lattice d α) (h0 : l ≠ 0) : d / 2 ≤ ‖z - l‖ := by sorry
 
-/-- Every point of the plane is equivalent to a point of the triangle. -/
+/-- Every point `z` of the plane is equivalent to a point `z'` of the triangle under the group of
+symmetries of the lattice. The equivalence is expressed by the condition that every invariant
+function has the same value at `z` and `z'`. -/
 theorem IsParam.exists_mem_tile (h : IsParam q d α) (z : ℂ) :
     ∃ z' ∈ tile q d, (∀ {β : Type} (f : ℂ → β), (∀ w, ∀ l ∈ lattice d α, f (w + l) = f w) →
       (∀ w, f (α * w) = f w) → (∀ w, f (conj w) = f w) → f z' = f z) ∧
