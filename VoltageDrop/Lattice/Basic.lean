@@ -10,7 +10,11 @@ public import VoltageDrop.Defs
 /-!
 # The square and the triangular lattice
 
-Elementary facts on the lattices of Sections 2 and 4.1. See `blueprint/A_lattice.md`.
+Elementary facts on the lattices of Sections 2 and 4.1 and on the centres of their cells. See
+`blueprint/A_lattice.md`.
+
+The characterisation in Section 4.1 of the roots of unity `α = e^{2πi/q}` that satisfy
+`α² = k α + j` with integers `k`, `j` is corrected here: they are those with `q = 3, 4, 6`.
 -/
 
 open Complex Set Metric Filter Topology
@@ -153,7 +157,7 @@ end General
 /-! ## The two lattices of (4.3) -/
 
 /-- `e^{πi/3} = 1/2 + (√3/2) i`. -/
-private theorem exp_pi_div_three : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
+theorem exp_pi_div_three_mul_I : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
   rw [show (π : ℂ) / 3 = ((π / 3 : ℝ) : ℂ) by push_cast; ring, exp_mul_I, ← ofReal_cos,
     ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
   push_cast
@@ -203,18 +207,22 @@ theorem IsParam.isPrimitiveRoot (h : IsParam q d α) : IsPrimitiveRoot α q := b
 theorem IsParam.norm_eq_one (h : IsParam q d α) : ‖α‖ = 1 :=
   h.isPrimitiveRoot.norm'_eq_one (by have := h.four_le; omega)
 
+/-- `α` is not zero. -/
+theorem IsParam.ne_zero (h : IsParam q d α) : α ≠ 0 :=
+  norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)
+
 /-- `α` is in the upper half-plane. -/
 theorem IsParam.im_pos (h : IsParam q d α) : 0 < α.im := by
   cases h
   · simp
-  · rw [exp_pi_div_three]
+  · rw [exp_pi_div_three_mul_I]
     simp
 
 /-- The cells of the two lattices have area `1`. -/
 theorem IsParam.sq_mul_im (h : IsParam q d α) : d ^ 2 * α.im = 1 := by
   cases h
   · simp
-  · rw [exp_pi_div_three, triSide_sq]
+  · rw [exp_pi_div_three_mul_I, triSide_sq]
     have : √3 ≠ 0 := by positivity
     simp
 
@@ -258,7 +266,7 @@ theorem IsParam.mul_mem_iff (h : IsParam q d α) {z : ℂ} :
     · refine ⟨1, -1, ?_⟩
       have h3 : (√3 : ℂ) ^ 2 = 3 := by
         exact_mod_cast Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-      rw [exp_pi_div_three]
+      rw [exp_pi_div_three_mul_I]
       push_cast
       linear_combination (I ^ 2 / 4) * h3 + (3 / 4 : ℂ) * I_sq
   have hcl : ∀ w ∈ lattice d α, α * w ∈ lattice d α :=
@@ -277,6 +285,13 @@ theorem IsParam.mul_mem_iff (h : IsParam q d α) {z : ℂ} :
   have := hpow (q - 1)
   rwa [← mul_assoc, hq, one_mul] at this
 
+/-- The two lattices are invariant under multiplication by the powers of `α`. -/
+theorem IsParam.pow_mul_mem_iff (h : IsParam q d α) (n : ℕ) {z : ℂ} :
+    α ^ n * z ∈ lattice d α ↔ z ∈ lattice d α := by
+  induction n with
+  | zero => rw [pow_zero, one_mul]
+  | succ n ih => rw [pow_succ', mul_assoc, h.mul_mem_iff, ih]
+
 /-- The two lattices are invariant under conjugation. -/
 theorem IsParam.conj_mem_iff (h : IsParam q d α) {z : ℂ} :
     conj z ∈ lattice d α ↔ z ∈ lattice d α := by
@@ -286,7 +301,7 @@ theorem IsParam.conj_mem_iff (h : IsParam q d α) {z : ℂ} :
     · exact ⟨m, -n, by simp [conj_I]⟩
     · refine ⟨m + n, -n, ?_⟩
       have hα : conj (exp (π / 3 * I)) = 1 - exp (π / 3 * I) := by
-        rw [exp_pi_div_three]
+        rw [exp_pi_div_three_mul_I]
         simp only [map_add, map_mul, map_div₀, map_one, map_ofNat, conj_ofReal, conj_I]
         ring
       simp only [map_add, map_mul, map_intCast, conj_ofReal, hα]
@@ -316,15 +331,21 @@ theorem IsParam.le_norm (h : IsParam q d α) {l : ℂ} (hl : l ∈ lattice d α)
       positivity
   cases h
   · have h1 : (1 : ℝ) ≤ (m : ℝ) ^ 2 + (n : ℝ) ^ 2 := by exact_mod_cast Int.add_one_le_iff.2 hsq
-    simp
+    simp only [add_re, intCast_re, mul_re, I_re, mul_zero, intCast_im, I_im, mul_one, sub_self,
+      add_zero, add_im, mul_im, zero_add]
     linarith
   · have h2 : 0 < m ^ 2 + m * n + n ^ 2 := by
       nlinarith [sq_nonneg (m + n)]
     have h1 : (1 : ℝ) ≤ (m : ℝ) ^ 2 + m * n + (n : ℝ) ^ 2 := by
       exact_mod_cast Int.add_one_le_iff.2 h2
     have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-    rw [exp_pi_div_three]
-    simp
+    rw [exp_pi_div_three_mul_I]
+    simp only [one_div, add_re, intCast_re, mul_re, inv_re, re_ofNat, normSq_ofNat,
+      div_self_mul_self',
+      div_ofNat_re, ofReal_re, I_re, mul_zero, div_ofNat_im, ofReal_im, zero_div, I_im, mul_one,
+      sub_self, add_zero, intCast_im, add_im, inv_im, im_ofNat, neg_zero, mul_im, zero_add,
+      zero_mul,
+      sub_zero]
     linear_combination h1 - (n : ℝ) ^ 2 / 4 * h3
 
 /-- Every point of the plane is at distance at most `d` from the lattice. -/
@@ -392,17 +413,23 @@ theorem IsParam.finite_inter_closedBall (h : IsParam q d α) (R : ℝ) :
 lattice, or the centre `b_t = e^{πi/6} d / √3` of a triangle of the triangular lattice. -/
 def center (q : ℕ) (d : ℝ) : ℂ := d / 2 * (1 + Real.tan (π / q) * I)
 
+/-- The centre in Cartesian form. -/
 private theorem center_eq (q : ℕ) (d : ℝ) :
     center q d = ((d / 2 : ℝ) : ℂ) + ((d / 2 * Real.tan (π / q) : ℝ) : ℂ) * I := by
   rw [center, ofReal_mul, ofReal_div, ofReal_ofNat]
   ring
 
-private theorem center_re (q : ℕ) (d : ℝ) : (center q d).re = d / 2 := by
+/-- The real part of the centre is `d / 2`. -/
+theorem re_center (q : ℕ) (d : ℝ) : (center q d).re = d / 2 := by
   rw [center_eq, add_re, re_ofReal_mul, ofReal_re, I_re, mul_zero, add_zero]
 
+/-- The imaginary part of the centre is `(d / 2) tan (π / q)`. -/
+theorem im_center (q : ℕ) (d : ℝ) : (center q d).im = d / 2 * Real.tan (π / q) := by
+  rw [center_eq, add_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_add]
+
+/-- The imaginary part of the centre of a triangle is `d / (2√3)`. -/
 private theorem center_six_im (d : ℝ) : (center 6 d).im = d / 2 * (√3)⁻¹ := by
-  rw [center_eq, add_im, im_ofReal_mul, ofReal_im, I_im, mul_one, zero_add, Nat.cast_ofNat,
-    Real.tan_pi_div_six, one_div]
+  rw [im_center, Nat.cast_ofNat, Real.tan_pi_div_six, one_div]
 
 /-- The centre of the square. -/
 theorem center_four : center 4 1 = (1 + I) / 2 := by
@@ -432,7 +459,7 @@ theorem norm_center_four_sq : ‖center 4 1‖ ^ 2 = 1 / 2 := by
 theorem norm_center_six_sq : ‖center 6 triSide‖ ^ 2 = 2 / (3 * √3) := by
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have h0 : √3 ≠ 0 := by positivity
-  rw [← normSq_eq_norm_sq, normSq_apply, center_re, center_six_im]
+  rw [← normSq_eq_norm_sq, normSq_apply, re_center, center_six_im]
   field_simp
   rw [triSide_sq, h3]
   field_simp
@@ -455,8 +482,11 @@ theorem IsParam.center_notMem (h : IsParam q d α) : center q d ∉ lattice d α
   · have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     have h0 : √3 ≠ 0 := by positivity
     have hs : triSide ≠ 0 := IsParam.triangular.pos.ne'
-    rw [exp_pi_div_three, center_six_im] at him
-    simp at him
+    rw [exp_pi_div_three_mul_I, center_six_im] at him
+    simp only [one_div, add_im, mul_im, intCast_re, ofReal_im, mul_zero, intCast_im, ofReal_re,
+      zero_mul, add_zero, add_re, inv_re, re_ofNat, normSq_ofNat, div_self_mul_self', mul_re,
+      div_ofNat_re, I_re, div_ofNat_im, zero_div, I_im, mul_one, sub_self, inv_im, im_ofNat,
+      neg_zero, zero_add, sub_zero] at him
     field_simp at him
     rw [h3] at him
     have h1 : (3 : ℝ) * n = 1 := by linarith
@@ -472,12 +502,19 @@ theorem IsParam.mul_conj_center (h : IsParam q d α) :
     linear_combination (-1 / 2 : ℂ) * I_sq
   · have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     have h0 : √3 ≠ 0 := by positivity
-    rw [exp_pi_div_three]
+    rw [exp_pi_div_three_mul_I]
     apply Complex.ext
-    · simp [center_re, center_six_im]
+    · simp only [one_div, mul_re, add_re, inv_re, re_ofNat, normSq_ofNat, div_self_mul_self',
+        div_ofNat_re, ofReal_re, I_re, mul_zero, div_ofNat_im, ofReal_im, zero_div, I_im, mul_one,
+        sub_self, add_zero, conj_re, re_center, add_im, inv_im, im_ofNat, neg_zero, mul_im,
+        zero_add, conj_im, center_six_im, mul_neg, sub_neg_eq_add]
       field_simp
       ring
-    · simp [center_re, center_six_im]
+    · simp only [one_div, mul_im, add_re, inv_re, re_ofNat, normSq_ofNat, div_self_mul_self',
+      mul_re,
+        div_ofNat_re, ofReal_re, I_re, mul_zero, div_ofNat_im, ofReal_im, zero_div, I_im, mul_one,
+        sub_self, add_zero, conj_im, center_six_im, mul_neg, add_im, inv_im, im_ofNat, neg_zero,
+        zero_add, conj_re, re_center]
       field_simp
       linear_combination (triSide : ℂ).re * h3
 
@@ -485,16 +522,20 @@ theorem IsParam.mul_conj_center (h : IsParam q d α) :
 theorem two_mul_center_four_mem : 2 * center 4 1 ∈ squareLattice :=
   ⟨1, 1, by rw [center_four]; push_cast; ring⟩
 
-/-- Three times the centre of a triangle is a point of the lattice. -/
-theorem three_mul_center_six_mem : 3 * center 6 triSide ∈ triangularLattice := by
-  refine ⟨1, 1, ?_⟩
+/-- Three times the centre of a triangle is the sum of the two periods. -/
+theorem three_mul_center_six :
+    3 * center 6 triSide = triSide + exp (π / 3 * I) * triSide := by
   have h3 : (√3 : ℂ) ^ 2 = 3 := by
     exact_mod_cast Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
   have h0 : (√3 : ℂ) ≠ 0 := by
     exact_mod_cast (show √3 ≠ 0 by positivity)
-  rw [center, Nat.cast_ofNat, Real.tan_pi_div_six, exp_pi_div_three]
+  rw [center, Nat.cast_ofNat, Real.tan_pi_div_six, exp_pi_div_three_mul_I]
   push_cast
   field_simp
   linear_combination (-(I * triSide)) * h3
+
+/-- Three times the centre of a triangle is a point of the lattice. -/
+theorem three_mul_center_six_mem : 3 * center 6 triSide ∈ triangularLattice :=
+  ⟨1, 1, by rw [three_mul_center_six, Int.cast_one, one_mul, one_mul]⟩
 
 end VoltageDrop

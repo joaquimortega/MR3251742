@@ -7,6 +7,7 @@ module
 
 public import VoltageDrop.Values.Product
 public import VoltageDrop.Sigma.Periodic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 
 /-!
 # The value of `σ` at the centre of a cell in terms of an integral
@@ -50,25 +51,15 @@ private def IsParam.mulEquiv (h : IsParam q d α) :
     h.periodPair.lattice ≃ h.periodPair.lattice where
   toFun l := ⟨α * l, h.mem_periodPair.2 (h.mul_mem_iff.2 (h.mem_periodPair.1 l.property))⟩
   invFun l := ⟨α⁻¹ * l, h.mem_periodPair.2 (h.mul_mem_iff.1 (by
-    rw [mul_inv_cancel_left₀ (norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero))]
+    rw [mul_inv_cancel_left₀ h.ne_zero]
     exact h.mem_periodPair.1 l.property))⟩
-  left_inv l := Subtype.ext (inv_mul_cancel_left₀
-    (norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)) _)
-  right_inv l := Subtype.ext (mul_inv_cancel_left₀
-    (norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)) _)
-
-/-- Conjugation as a permutation of the lattice. -/
-private def IsParam.conjEquiv (h : IsParam q d α) :
-    h.periodPair.lattice ≃ h.periodPair.lattice where
-  toFun l := ⟨conj l, h.mem_periodPair.2 (h.conj_mem_iff.2 (h.mem_periodPair.1 l.property))⟩
-  invFun l := ⟨conj l, h.mem_periodPair.2 (h.conj_mem_iff.2 (h.mem_periodPair.1 l.property))⟩
-  left_inv l := Subtype.ext (conj_conj (l : ℂ))
-  right_inv l := Subtype.ext (conj_conj (l : ℂ))
+  left_inv l := Subtype.ext (inv_mul_cancel_left₀ h.ne_zero _)
+  right_inv l := Subtype.ext (mul_inv_cancel_left₀ h.ne_zero _)
 
 /-- `℘(α z) = α⁻² ℘(z)`. -/
 theorem IsParam.weierstrassP_mul (h : IsParam q d α) (z : ℂ) :
     ℘[h.periodPair] (α * z) = (α ^ 2)⁻¹ * ℘[h.periodPair] z := by
-  have : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)
+  have := h.ne_zero
   unfold PeriodPair.weierstrassP
   rw [← h.mulEquiv.tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun l ↦ ?_
@@ -79,12 +70,9 @@ theorem IsParam.weierstrassP_mul (h : IsParam q d α) (z : ℂ) :
 
 /-- `℘` commutes with the conjugation. -/
 theorem IsParam.weierstrassP_conj (h : IsParam q d α) (z : ℂ) :
-    ℘[h.periodPair] (conj z) = conj (℘[h.periodPair] z) := by
-  unfold PeriodPair.weierstrassP
-  rw [conj_tsum, ← h.conjEquiv.tsum_eq]
-  refine tsum_congr fun l ↦ ?_
-  change 1 / (conj z - conj (l : ℂ)) ^ 2 - 1 / conj (l : ℂ) ^ 2 = _
-  simp only [map_sub, map_div₀, map_one, map_pow]
+    ℘[h.periodPair] (conj z) = conj (℘[h.periodPair] z) :=
+  h.periodPair.weierstrassP_conj
+    (fun _ hw ↦ h.mem_periodPair.2 (h.conj_mem_iff.2 (h.mem_periodPair.1 hw))) z
 
 /-- `℘` vanishes at the centre of the cell. -/
 theorem IsParam.weierstrassP_center (h : IsParam q d α) :
@@ -109,9 +97,7 @@ theorem IsParam.weierstrassP_center (h : IsParam q d α) :
       norm_num
     have hs0 : ((√3 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
     have haval : a = (1 + (√3 : ℝ) * I) / 2 := by
-      rw [ha, show (π / 3 * I : ℂ) = ((π / 3 : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I,
-        ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-      push_cast
+      rw [ha, exp_pi_div_three_mul_I]
       ring
     have hbval : b = triSide / 2 * (1 + I / (√3 : ℝ)) := by
       simp only [b, center, Nat.cast_ofNat, Real.tan_pi_div_six]
@@ -166,10 +152,6 @@ private theorem IsParam.tan_bounds (h : IsParam q d α) :
     rw [div_lt_iff₀ (by positivity)]
     nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]
 
-/-- The imaginary part of the centre. -/
-private theorem center_im (q : ℕ) (d : ℝ) : (center q d).im = d / 2 * Real.tan (π / q) := by
-  simp [center, -ofReal_tan]
-
 /-- The translates of the centre by real numbers are not lattice points. -/
 private theorem IsParam.ofReal_add_center_notMem (h : IsParam q d α) (x : ℝ) :
     (x : ℂ) + center q d ∉ lattice d α ∧ (x : ℂ) - center q d ∉ lattice d α := by
@@ -178,10 +160,10 @@ private theorem IsParam.ofReal_add_center_notMem (h : IsParam q d α) (x : ℝ) 
   have hlt : d / 2 * Real.tan (π / q) < d * α.im := by
     nlinarith [mul_lt_mul_of_pos_left ht' h.pos]
   constructor
-  · apply h.notMem_of_im <;> simp only [add_im, ofReal_im, zero_add, center_im]
+  · apply h.notMem_of_im <;> simp only [add_im, ofReal_im, zero_add, im_center]
     · exact hpos.ne'
     · rwa [abs_of_pos hpos]
-  · apply h.notMem_of_im <;> simp only [sub_im, ofReal_im, zero_sub, center_im, abs_neg]
+  · apply h.notMem_of_im <;> simp only [sub_im, ofReal_im, zero_sub, im_center, abs_neg]
     · exact neg_ne_zero.2 hpos.ne'
     · rwa [abs_of_pos hpos]
 
@@ -563,11 +545,11 @@ theorem IsParam.sigma_center (h : IsParam q d α) :
     sigma (lattice d α) (center q d) =
       ‖sigma (lattice d α) (center q d)‖ * exp (π / q * I) := by
   have hd := h.pos
-  have : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)
+  have := h.ne_zero
   obtain ⟨g, hg, hg0, hmul⟩ := exists_sigma_eq_mul (ofReal_ne_zero.2 hd.ne') h.im_pos
   obtain ⟨hcos, htan, htan'⟩ := h.tan_bounds
   set b := center q d with hb
-  have hbim : b.im = d / 2 * Real.tan (π / q) := center_im q d
+  have hbim : b.im = d / 2 * Real.tan (π / q) := im_center q d
   have hb0 : b ≠ 0 := by
     intro h0
     rw [h0, zero_im] at hbim

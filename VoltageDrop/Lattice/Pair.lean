@@ -60,6 +60,13 @@ theorem summable_inv_norm_sub_pow (hd : d ≠ 0) (hα : 0 < α.im) (a : ℂ) {s 
   refine h.congr fun l ↦ ?_
   rw [inv_pow, one_div]
 
+/-- The sum `∑ |λ|^{-s}`, `s > 2`, over the nonzero points of a lattice converges. -/
+theorem summable_inv_norm_pow_diff_zero (hd : d ≠ 0) (hα : 0 < α.im) {s : ℕ} (hs : 2 < s) :
+    Summable fun l : ↥(lattice d α \ {0}) ↦ 1 / ‖(l : ℂ)‖ ^ s := by
+  refine ((summable_inv_norm_sub_pow hd hα 0 hs).comp_injective
+    (Set.inclusion_injective (Set.sdiff_subset : lattice d α \ {0} ⊆ _))).congr fun l ↦ ?_
+  simp only [Function.comp_apply, sub_zero]
+
 /-- The function (4.4) is the `σ`-function of Tau Ceti. -/
 theorem sigma_coe_lattice (L : PeriodPair) (z : ℂ) :
     sigma (L.lattice : Set ℂ) z = L.weierstrassSigma z := by

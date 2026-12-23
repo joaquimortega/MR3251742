@@ -33,14 +33,9 @@ variable {q : ℕ} {d : ℝ} {α : ℂ}
 /-- `∏ (1 - ζ^k w) = 1 - w^n` over the `n`-th roots of unity. -/
 private theorem prod_one_sub_pow_mul {ζ : ℂ} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
     (w : ℂ) : ∏ k ∈ Finset.range n, (1 - ζ ^ k * w) = 1 - w ^ n := by
-  have hinj : Set.InjOn (ζ ^ ·) (Finset.range n : Set ℕ) := hζ.injOn_pow
-  have himage : (Finset.range n).image (ζ ^ ·) = Polynomial.nthRootsFinset n (1 : ℂ) := by
-    refine Finset.eq_of_subset_of_card_le (fun x hx ↦ ?_) ?_
-    · obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hx
-      rw [Polynomial.mem_nthRootsFinset hn, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
-    · rw [hζ.card_nthRootsFinset, Finset.card_image_of_injOn hinj, Finset.card_range]
-  have h := hζ.pow_sub_pow_eq_prod_sub_mul 1 w hn
-  rw [one_pow, ← himage, Finset.prod_image hinj] at h
+  have h := congrArg (Polynomial.eval 1) (X_pow_sub_C_eq_prod hζ hn (rfl : w ^ n = w ^ n))
+  simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
+    Polynomial.eval_prod, one_pow] at h
   exact h.symm
 
 /-- The canonical product of `σ` over all the points of the lattice. -/
@@ -76,7 +71,6 @@ theorem IsParam.sigma_pow (h : IsParam q d α) (z : ℂ) :
     sigma (lattice d α) z ^ q =
       z ^ q * ∏' l : ↥(lattice d α \ {0}), (1 - z ^ q / (l : ℂ) ^ q) := by
   have hd : (d : ℂ) ≠ 0 := by exact_mod_cast h.pos.ne'
-  have hα : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)
   set f : ℂ → ℂ := fun l ↦ (1 - z / l) * exp (z / l + z ^ 2 / (2 * l ^ 2)) with hf
   obtain ⟨P, hP, -⟩ := hasProd_sigma hd h.im_pos z
   have hm : Multipliable fun l : ↥(lattice d α \ {0}) ↦ f l := by
@@ -86,24 +80,10 @@ theorem IsParam.sigma_pow (h : IsParam q d α) (z : ℂ) :
       by_contra h0
       exact hx ⟨⟨x, x.property, h0⟩, rfl⟩
     simp [h0]
-  have hrot : ∀ k : ℕ, ∃ e : ↥(lattice d α \ {0}) ≃ ↥(lattice d α \ {0}),
-      ∀ l, (e l : ℂ) = α ^ k * l := by
-    intro k
-    have hmem : ∀ w : ℂ, α ^ k * w ∈ lattice d α ↔ w ∈ lattice d α := by
-      intro w
-      induction k with
-      | zero => simp
-      | succ n ih => rw [pow_succ', mul_assoc, h.mul_mem_iff, ih]
-    exact ⟨(Equiv.mulLeft₀ (α ^ k) (pow_ne_zero k hα)).subtypeEquiv fun w ↦
-      and_congr (hmem w).symm (by simp [hα]), fun l ↦ rfl⟩
-  choose e he using hrot
-  have hmk : ∀ k, Multipliable fun l : ↥(lattice d α \ {0}) ↦ f (α ^ k * l) := fun k ↦ by
-    simp_rw [← he]
-    exact (e k).multipliable_iff.2 hm
+  have hmk : ∀ k, Multipliable fun l : ↥(lattice d α \ {0}) ↦ f (α ^ k * l) := fun k ↦
+    (h.rot k).multipliable_iff.2 hm
   have hk : ∀ k, ∏' l : ↥(lattice d α \ {0}), f (α ^ k * l) =
-      ∏' l : ↥(lattice d α \ {0}), f l := fun k ↦ by
-    simp_rw [← he]
-    exact (e k).tprod_eq fun l ↦ f l
+      ∏' l : ↥(lattice d α \ {0}), f l := fun k ↦ (h.rot k).tprod_eq fun l ↦ f l
   have hprod : ∀ l : ℂ, ∏ k ∈ Finset.range q, f (α ^ k * l) = 1 - z ^ q / l ^ q := by
     intro l
     have h1 : ∑ k ∈ Finset.range q, z / (α ^ k * l) = 0 := by
@@ -136,7 +116,6 @@ theorem IsParam.log_norm_sigma (h : IsParam q d α) {z : ℂ} (hz : z ∉ lattic
       1 / q * ∑' l : ↥(lattice d α \ {0}), Real.log ‖1 - z ^ q / (l : ℂ) ^ q‖ := by
   have hd : (d : ℂ) ≠ 0 := by exact_mod_cast h.pos.ne'
   have hq := h.four_le
-  have hα : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)
   have hne : ∀ l : ↥(lattice d α \ {0}), 1 - z ^ q / (l : ℂ) ^ q ≠ 0 := by
     intro l h0
     rw [← div_pow, ← prod_one_sub_pow_mul h.isPrimitiveRoot.inv (by omega),
@@ -144,21 +123,14 @@ theorem IsParam.log_norm_sigma (h : IsParam q d α) {z : ℂ} (hz : z ∉ lattic
     obtain ⟨k, -, hk⟩ := h0
     have hl : (l : ℂ) ≠ 0 := l.property.2
     have hzl : z = α ^ k * l := by
+      have := h.ne_zero
       rw [sub_eq_zero, inv_pow] at hk
       field_simp at hk
       linear_combination -hk
-    have hmem : ∀ n : ℕ, α ^ n * (l : ℂ) ∈ lattice d α := by
-      intro n
-      induction n with
-      | zero => simpa using l.property.1
-      | succ n ih =>
-        rw [pow_succ', mul_assoc]
-        exact h.mul_mem_iff.2 ih
-    exact hz (hzl ▸ hmem k)
+    exact hz (hzl ▸ (h.pow_mul_mem_iff k).2 l.property.1)
   have hsum : Summable fun l : ↥(lattice d α \ {0}) ↦ ‖-(z ^ q / (l : ℂ) ^ q)‖ := by
-    have := ((summable_inv_norm_sub_pow hd h.im_pos 0 (s := q) (by omega)).comp_injective
-      (Set.inclusion_injective (Set.sdiff_subset : lattice d α \ {0} ⊆ _))).mul_left (‖z‖ ^ q)
-    refine this.congr fun l ↦ ?_
+    refine ((summable_inv_norm_pow_diff_zero hd h.im_pos (s := q) (by omega)).mul_left
+      (‖z‖ ^ q)).congr fun l ↦ ?_
     simp [div_eq_mul_inv]
   have hlog := hsum.summable_log_norm_one_add
   have hmul := multipliable_one_add_of_summable hsum
@@ -183,7 +155,9 @@ theorem abs_log_norm_one_sub_le {w : ℂ} (hw : ‖w‖ ≤ 3 / 5) :
     linarith
   have h2 := Complex.norm_log_sub_logTaylor_le 2 h1
   have h3 : logTaylor (2 + 1) (-w) = -w - w ^ 2 / 2 := by
-    simp [logTaylor, Finset.sum_range_succ]
+    simp only [logTaylor, Nat.reduceAdd, Finset.sum_range_succ, Finset.range_one,
+      Finset.sum_singleton, zero_add, pow_one, pow_zero, mul_one, CharP.cast_eq_zero, div_zero,
+      even_two, Even.neg_pow, one_pow, mul_neg, one_mul, Nat.cast_one, div_one, Nat.cast_ofNat]
     ring
   rw [h3, norm_neg, ← sub_eq_add_neg] at h2
   have h4 : ‖-w - w ^ 2 / 2‖ ≤ ‖w‖ + ‖w‖ ^ 2 / 2 := by
@@ -217,10 +191,8 @@ theorem IsParam.abs_log_norm_sigma_sub_le (h : IsParam q d α) {z : ℂ} (hz : �
       linarith
     rw [h0, (sigma_eq_zero_iff hd h.im_pos).2 zero_mem_lattice, sub_self, abs_zero]
     positivity
-  have hs : Summable fun l : ↥(lattice d α \ {0}) ↦ 1 / ‖(l : ℂ)‖ ^ q := by
-    refine ((summable_inv_norm_sub_pow hd h.im_pos 0 (s := q) (by omega)).comp_injective
-      (Set.inclusion_injective (Set.sdiff_subset : lattice d α \ {0} ⊆ _))).congr fun l ↦ ?_
-    simp
+  have hs : Summable fun l : ↥(lattice d α \ {0}) ↦ 1 / ‖(l : ℂ)‖ ^ q :=
+    summable_inv_norm_pow_diff_zero hd h.im_pos (by omega)
   have hbound : ∀ l : ↥(lattice d α \ {0}), ‖Real.log ‖1 - z ^ q / (l : ℂ) ^ q‖‖ ≤
       (‖z‖ ^ q + ‖z‖ ^ (2 * q)) * (1 / ‖(l : ℂ)‖ ^ q) := by
     intro l
@@ -347,29 +319,37 @@ private theorem exists_square_nearest :
       exact_mod_cast this
     nlinarith
 
-/-- The estimate (4.26) for the factors of the eight points of the square lattice. -/
-private theorem abs_log_norm_square_pair_le {W : ℂ} {y : ℝ} (hW : ‖W‖ ≤ 1 / 16)
-    (hy : y = 3 / 4 * ‖W‖ + 1 / 4 * ‖W‖ ^ 2) :
-    |Real.log ‖1 - W‖ + Real.log ‖1 + W / 4‖| ≤ y * (1 + y) := by
+/-- The estimate (4.26) for the product `(1 - W) (1 + W / c)`, `c ≥ 1`, of the factors of the
+nearest points of a lattice. -/
+private theorem abs_log_norm_pair_le {c y : ℝ} {W : ℂ} (hc : 1 ≤ c) (hW : ‖W‖ ≤ 1 / 8)
+    (hy : y = (1 - 1 / c) * ‖W‖ + 1 / c * ‖W‖ ^ 2) :
+    |Real.log ‖1 - W‖ + Real.log ‖1 + W / c‖| ≤ y * (1 + y) := by
+  have hc0 : 0 < c := one_pos.trans_le hc
+  have h0c : 0 ≤ 1 / c := by positivity
+  have h1c : 0 ≤ 1 - 1 / c := sub_nonneg.2 ((div_le_one hc0).2 hc)
   have hne : ∀ v : ℂ, ‖v‖ < 1 → ‖1 - v‖ ≠ 0 := fun v hv h0 ↦ by
     rw [norm_eq_zero, sub_eq_zero] at h0
     rw [← h0, norm_one] at hv
     exact lt_irrefl _ hv
   have h1 : ‖1 - W‖ ≠ 0 := hne W (by linarith)
-  have h2 : ‖1 + W / 4‖ ≠ 0 := by
-    have := hne (-(W / 4)) (by rw [norm_neg, norm_div, RCLike.norm_ofNat]; linarith)
+  have h2 : ‖1 + W / c‖ ≠ 0 := by
+    have := hne (-(W / c)) (by
+      rw [norm_neg, norm_div, norm_real, Real.norm_of_nonneg hc0.le]
+      exact (div_le_self (norm_nonneg _) hc).trans_lt (by linarith))
     rwa [sub_neg_eq_add] at this
-  set v : ℂ := 3 / 4 * W + W ^ 2 / 4 with hv
+  set v : ℂ := ((1 - 1 / c : ℝ) : ℂ) * W + ((1 / c : ℝ) : ℂ) * W ^ 2 with hv
   have h3 : ‖v‖ ≤ y := by
     refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_mul, norm_div, norm_div, norm_pow W 2, RCLike.norm_ofNat,
-      RCLike.norm_ofNat, hy]
-    ring
+    rw [norm_mul, norm_mul, norm_pow, norm_real, norm_real, Real.norm_of_nonneg h1c,
+      Real.norm_of_nonneg h0c, hy]
   have h5 : y ≤ 3 / 5 := by
+    have h6 : (1 - 1 / c) * ‖W‖ ≤ ‖W‖ := mul_le_of_le_one_left (norm_nonneg _) (by linarith)
+    have : 1 / c * ‖W‖ ^ 2 ≤ ‖W‖ ^ 2 :=
+      mul_le_of_le_one_left (sq_nonneg _) ((div_le_one hc0).2 hc)
     rw [hy]
     nlinarith [norm_nonneg W]
   rw [← Real.log_mul h1 h2, ← norm_mul,
-    show (1 - W) * (1 + W / 4) = 1 - v by rw [hv]; ring]
+    show (1 - W) * (1 + W / c) = 1 - v by rw [hv]; push_cast; ring]
   refine (abs_log_norm_one_sub_le (h3.trans h5)).trans ?_
   rw [mul_comm y]
   exact mul_le_mul (by linarith) h3 (norm_nonneg _) (by linarith [norm_nonneg v])
@@ -390,10 +370,8 @@ theorem abs_log_norm_sigma_square_sub_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
   have hA : latticeConst 4 squareLattice =
       1 / 4 * ∑' l : ↥(lattice ((1 : ℝ) : ℂ) I \ {0}), 1 / ‖(l : ℂ)‖ ^ 4 := by
     rw [hΛ, latticeConst, Nat.cast_ofNat]
-  have hsum : Summable fun l : ↥(lattice ((1 : ℝ) : ℂ) I \ {0}) ↦ 1 / ‖(l : ℂ)‖ ^ 4 := by
-    refine ((summable_inv_norm_sub_pow hd h.im_pos 0 (s := 4) (by norm_num)).comp_injective
-      (Set.inclusion_injective (Set.sdiff_subset : lattice _ I \ {0} ⊆ _))).congr fun l ↦ ?_
-    simp
+  have hsum : Summable fun l : ↥(lattice ((1 : ℝ) : ℂ) I \ {0}) ↦ 1 / ‖(l : ℂ)‖ ^ 4 :=
+    summable_inv_norm_pow_diff_zero hd h.im_pos (by norm_num)
   obtain ⟨t, htlog, htinv, hfar⟩ := exists_square_nearest
   by_cases hmem : z ∈ lattice ((1 : ℝ) : ℂ) I
   · have h0 : z = 0 := by
@@ -440,8 +418,10 @@ theorem abs_log_norm_sigma_square_sub_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
   have hcompl := hsum.sum_add_tsum_compl (s := t)
   rw [htinv] at hcompl
   set y : ℝ := 3 / 4 * ‖z‖ ^ 4 + 1 / 4 * ‖z‖ ^ 8 with hy
-  have hfirst : |Real.log ‖1 - W‖ + Real.log ‖1 + W / 4‖| ≤ y * (1 + y) :=
-    abs_log_norm_square_pair_le (hWn.trans_le hz4) (by rw [hWn, hy, hz8])
+  have hfirst : |Real.log ‖1 - W‖ + Real.log ‖1 + W / 4‖| ≤ y * (1 + y) := by
+    have := abs_log_norm_pair_le (c := 4) (y := y) (W := W) (by norm_num)
+      (hWn.trans_le (hz4.trans (by norm_num))) (by rw [hWn, hy, hz8]; norm_num)
+    rwa [ofReal_ofNat] at this
   have hlog : Real.log ‖sigma squareLattice z‖ - Real.log ‖z‖ = 1 / 4 * ∑' l, g l := by
     rw [hΛ, h.log_norm_sigma hmem, add_sub_cancel_left, Nat.cast_ofNat]
   rw [hlog, ← hsplit, htg, mul_add, ← mul_assoc,
@@ -471,30 +451,13 @@ private theorem exp_pi_div_three_sq : exp (π / 3 * I) ^ 2 = exp (π / 3 * I) - 
   refine mul_left_cancel₀ h ?_
   linear_combination exp_pi_div_three_pow_three
 
-/-- `3 b = d + α d` for the centre of a triangle. -/
-private theorem three_mul_center :
-    3 * center 6 triSide = triSide + exp (π / 3 * I) * triSide := by
-  have h3 : (√3 : ℂ) ^ 2 = 3 := by
-    exact_mod_cast Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  have h0 : (√3 : ℂ) ≠ 0 := by
-    exact_mod_cast (show √3 ≠ 0 by positivity)
-  have he : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
-    rw [show (π : ℂ) / 3 = ((π / 3 : ℝ) : ℂ) by push_cast; ring, exp_mul_I, ← ofReal_cos,
-      ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-    push_cast
-    ring
-  rw [center, Nat.cast_ofNat, Real.tan_pi_div_six, he]
-  push_cast
-  field_simp
-  linear_combination (-(I * triSide)) * h3
-
 /-- Rotation about the centre of a triangle preserves `h`. -/
 private theorem potential_center_rot {x : ℂ} (hx : center 6 triSide + x ∉ triangularLattice) :
     center 6 triSide + exp (π / 3 * I) ^ 2 * x ∉ triangularLattice ∧
       potential triangularLattice (center 6 triSide + exp (π / 3 * I) ^ 2 * x) =
         potential triangularLattice (center 6 triSide + x) := by
   have h : IsParam 6 triSide (exp (π / 3 * I)) := .triangular
-  have h3b : 3 * center 6 triSide = triSide + exp (π / 3 * I) * triSide := three_mul_center
+  have h3b : 3 * center 6 triSide = triSide + exp (π / 3 * I) * triSide := three_mul_center_six
   have hα3 : exp (π / 3 * I) ^ 3 = -1 := exp_pi_div_three_pow_three
   have hα2 : exp (π / 3 * I) ^ 2 = exp (π / 3 * I) - 1 := exp_pi_div_three_sq
   change center 6 triSide + x ∉ lattice (triSide : ℂ) (exp (π / 3 * I)) at hx
@@ -673,11 +636,6 @@ private theorem norm_center_le_norm_sub {l : ℂ}
       · exact mul_nonneg hk.le (by omega)
     nlinarith [h1 m, h1 n, h1 (m + n)]
   have hreal : (m : ℝ) + n ≤ (m : ℝ) ^ 2 + m * n + (n : ℝ) ^ 2 := by exact_mod_cast hint
-  have he : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
-    rw [show (π : ℂ) / 3 = ((π / 3 : ℝ) : ℂ) by push_cast; ring, exp_mul_I, ← ofReal_cos,
-      ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-    push_cast
-    ring
   have hb : center 6 triSide =
       ((triSide / 2 : ℝ) : ℂ) + ((triSide / 2 * (√3)⁻¹ : ℝ) : ℂ) * I := by
     rw [center, Nat.cast_ofNat, Real.tan_pi_div_six]
@@ -685,7 +643,7 @@ private theorem norm_center_le_norm_sub {l : ℂ}
     ring
   have hlc : (m : ℂ) * triSide + n * (exp (π / 3 * I) * triSide) =
       (((m + n / 2) * triSide : ℝ) : ℂ) + ((n * (√3 / 2) * triSide : ℝ) : ℂ) * I := by
-    rw [he]
+    rw [exp_pi_div_three_mul_I]
     push_cast
     ring
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
@@ -733,33 +691,6 @@ private theorem potential_center_add_sub {ζ : ℂ} (hζ : ‖ζ‖ ≤ ‖cente
   refine (abs_log_norm_one_sub_le (h4.trans (by norm_num))).trans ?_
   refine (mul_le_mul_of_nonneg_right (by linarith : _ ≤ (9 / 8 : ℝ)) (norm_nonneg _)).trans_eq ?_
   rw [h3, mul_assoc]
-
-/-- The estimate (4.26) for the product of the two factors of the nearest points. -/
-private theorem abs_log_norm_pair_le {W : ℂ} {y : ℝ} (hW : ‖W‖ ≤ 1 / 8)
-    (hy : y = 7 / 8 * ‖W‖ + 1 / 8 * ‖W‖ ^ 2) :
-    |Real.log ‖1 - W‖ + Real.log ‖1 + W / 8‖| ≤ y * (1 + y) := by
-  have hne : ∀ v : ℂ, ‖v‖ < 1 → ‖1 - v‖ ≠ 0 := fun v hv h0 ↦ by
-    rw [norm_eq_zero, sub_eq_zero] at h0
-    rw [← h0, norm_one] at hv
-    exact lt_irrefl _ hv
-  have h1 : ‖1 - W‖ ≠ 0 := hne W (by linarith)
-  have h2 : ‖1 + W / 8‖ ≠ 0 := by
-    have := hne (-(W / 8)) (by rw [norm_neg, norm_div, RCLike.norm_ofNat]; linarith)
-    rwa [sub_neg_eq_add] at this
-  set v : ℂ := 7 / 8 * W + W ^ 2 / 8 with hv
-  have h3 : ‖v‖ ≤ y := by
-    refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_mul, norm_div, norm_div, norm_pow W 2, RCLike.norm_ofNat, RCLike.norm_ofNat,
-      hy]
-    ring
-  have h5 : y ≤ 3 / 5 := by
-    rw [hy]
-    nlinarith [norm_nonneg W]
-  rw [← Real.log_mul h1 h2, ← norm_mul,
-    show (1 - W) * (1 + W / 8) = 1 - v by rw [hv]; ring]
-  refine (abs_log_norm_one_sub_le (h3.trans h5)).trans ?_
-  rw [mul_comm y]
-  exact mul_le_mul (by linarith) h3 (norm_nonneg _) (by linarith [norm_nonneg v])
 
 /-- The analogue of Lemma 3 at the centre `b` of a triangle. -/
 theorem abs_potential_center_add_sub_le {ζ : ℂ} (hζ : ‖ζ‖ ≤ ‖center 6 triSide‖ / 2) :
@@ -906,7 +837,7 @@ theorem abs_potential_center_add_sub_le_sharp {ζ : ℂ} (hζ : ‖ζ‖ ≤ ‖
   have hd0 := h.pos
   have hd : (triSide : ℂ) ≠ 0 := by exact_mod_cast hd0.ne'
   have hb0 : center 6 triSide ≠ 0 := fun h0 ↦ h.center_notMem (h0 ▸ zero_mem_lattice)
-  have h3b : 3 * center 6 triSide = triSide + exp (π / 3 * I) * triSide := three_mul_center
+  have h3b : 3 * center 6 triSide = triSide + exp (π / 3 * I) * triSide := three_mul_center_six
   have hα3 : exp (π / 3 * I) ^ 3 = -1 := exp_pi_div_three_pow_three
   have hα2 : exp (π / 3 * I) ^ 2 = exp (π / 3 * I) - 1 := exp_pi_div_three_sq
   change _ = -(1 / (6 * π) * ∑' l : lattice (triSide : ℂ) (exp (π / 3 * I)),
@@ -935,8 +866,9 @@ theorem abs_potential_center_add_sub_le_sharp {ζ : ℂ} (hζ : ‖ζ‖ ≤ ‖
   have htg : ∑ l ∈ t, g l = 3 * (Real.log ‖1 - W‖ + Real.log ‖1 + W / 8‖) := htlog ζ
   set y : ℝ := 7 / 8 * w + 1 / 8 * w ^ 2
   have hfirst : |Real.log ‖1 - W‖ + Real.log ‖1 + W / 8‖| ≤ y * (1 + y) := by
-    refine abs_log_norm_pair_le (hWn.trans_le hw8) ?_
-    rw [hWn]
+    have := abs_log_norm_pair_le (c := 8) (y := y) (W := W) (by norm_num) (hWn.trans_le hw8)
+      (by rw [hWn]; norm_num [y])
+    rwa [ofReal_ofNat] at this
   have hrest := tsum_of_norm_bounded
     (((hfs.subtype (· ∈ (↑t : Set ↥(lattice (triSide : ℂ) α))ᶜ)).hasSum).mul_left (9 / 8 * ‖ζ‖ ^ 3))
     fun l ↦ hbound l.val

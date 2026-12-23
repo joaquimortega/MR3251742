@@ -11,8 +11,11 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 /-!
 # Two classical identities for the `σ`-function
 
-The product formula for `σ(u + v) σ(u - v)` and the duplication formula, for any lattice. (They are
-also in Tau Ceti, in a file with a very long chain of imports.) See `blueprint/E_values.md`.
+The product formula for `σ(u + v) σ(u - v)`, by Liouville's theorem applied to the difference of
+`σ(u + v) σ(u - v) / (σ(u)² σ(v)²)` and `℘(v) - ℘(u)`, and the duplication formula as its limit
+`v → u`, for any lattice. Both are also in Tau Ceti (`Elliptic/Weierstrass/Addition`), in a file
+with a long chain of imports that is not among the built modules of the package. See
+`blueprint/E_values.md`.
 -/
 
 open Complex Set Metric Filter Topology

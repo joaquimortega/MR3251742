@@ -29,19 +29,11 @@ namespace VoltageDrop
 
 variable {q : ℕ} {d : ℝ} {α : ℂ}
 
-private theorem IsParam.ne_zero (h : IsParam q d α) : α ≠ 0 :=
-  norm_ne_zero_iff.1 (by rw [h.norm_eq_one]; exact one_ne_zero)
-
 /-- Multiplication by `α ^ k` permutes the nonzero points of the lattice. -/
-private def IsParam.rot (h : IsParam q d α) (k : ℕ) :
+def IsParam.rot (h : IsParam q d α) (k : ℕ) :
     ↥(lattice d α \ {0}) ≃ ↥(lattice d α \ {0}) :=
-  (Equiv.mulLeft₀ (α ^ k) (pow_ne_zero k h.ne_zero)).subtypeEquiv fun w ↦ by
-    have hmem : ∀ n : ℕ, α ^ n * w ∈ lattice d α ↔ w ∈ lattice d α := by
-      intro n
-      induction n with
-      | zero => simp
-      | succ n ih => rw [pow_succ', mul_assoc, h.mul_mem_iff, ih]
-    exact and_congr (hmem k).symm (by simp [h.ne_zero])
+  (Equiv.mulLeft₀ (α ^ k) (pow_ne_zero k h.ne_zero)).subtypeEquiv fun w ↦
+    and_congr (h.pow_mul_mem_iff k).symm (by simp [h.ne_zero])
 
 /-- The partial fraction expansion of `ζ`, symmetrised under the rotations of the lattice. -/
 private theorem IsParam.zeta_eq_sum (h : IsParam q d α) (w : ℂ) :
@@ -172,7 +164,7 @@ theorem IsParam.norm_sigma_add (h : IsParam q d α) (z : ℂ) {l : ℂ} (hl : l 
     show (conj l * z).re = (z * conj l).re by rw [mul_comm]]
   ring
 
-/-- Multiplication by `α`. -/
+/-- `σ(α z) = α σ(z)`. -/
 theorem IsParam.sigma_mul (h : IsParam q d α) (z : ℂ) :
     sigma (lattice d α) (α * z) = α * sigma (lattice d α) z := by
   have hα := h.ne_zero
@@ -185,7 +177,7 @@ theorem IsParam.sigma_mul (h : IsParam q d α) (z : ℂ) :
   have := sigma_mul_lattice (d := (d : ℂ)) (α := α) hα z
   rwa [e] at this
 
-/-- Conjugation. -/
+/-- `σ` commutes with the conjugation. -/
 theorem IsParam.sigma_conj (h : IsParam q d α) (z : ℂ) :
     sigma (lattice d α) (conj z) = conj (sigma (lattice d α) z) := by
   have hcl : ∀ w ∈ lattice d α \ {0}, conj w ∈ lattice d α \ {0} := fun w hw ↦
@@ -250,6 +242,7 @@ theorem potential_neg (d α z : ℂ) :
     potential (lattice d α) (-z) = potential (lattice d α) z := by
   rw [potential, potential, sigma_neg, norm_neg, norm_neg]
 
+/-- `log |σ|` is harmonic outside the lattice. -/
 private theorem IsParam.harmonicAt_log_norm_sigma (h : IsParam q d α) {z : ℂ}
     (hz : z ∉ lattice d α) :
     InnerProductSpace.HarmonicAt (fun w ↦ Real.log ‖sigma (lattice d α) w‖) z := by

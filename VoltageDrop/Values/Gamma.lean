@@ -148,7 +148,6 @@ private theorem norm_sigma_triangular_gamma :
   have hG : Real.Gamma (1 / 3) ≠ 0 := (Real.Gamma_pos_of_pos (by norm_num)).ne'
   have : 0 < Real.Gamma (1 / 3) := Real.Gamma_pos_of_pos (by norm_num)
   refine (pow_left_inj₀ (norm_nonneg _) (by positivity) three_ne_zero).1 ?_
-  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   set s : ℝ := (3 : ℝ) ^ (1 / 4 : ℝ) with hs
   have hs0 : s ≠ 0 := (Real.rpow_pos_of_pos three_pos _).ne'
   set t : ℝ := (2 : ℝ) ^ (1 / 3 : ℝ) with ht
@@ -168,7 +167,7 @@ private theorem norm_sigma_triangular_gamma :
   have hπ0 : π ≠ 0 := Real.pi_pos.ne'
   field_simp
   rw [show t ^ 21 = (t ^ 3) ^ 7 by ring, ht3]
-  linear_combination (0 : ℝ) * h2
+  norm_num
 
 /-- The logarithm of the modulus of `σ` at the centre of a triangle. -/
 private theorem log_sigma_triangular_gamma :
