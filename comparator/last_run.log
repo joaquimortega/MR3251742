@@ -1,0 +1,43 @@
+Resolving dependencies
+Building VoltageDropChallenge
+⚠ [18399/18401] Replayed VoltageDropChallenge
+warning: VoltageDropChallenge.lean:162:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:168:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:175:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:181:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:189:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:200:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:207:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:214:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:223:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:228:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:236:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:244:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:250:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:258:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:265:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:273:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:279:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:285:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:291:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:300:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:306:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:313:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:321:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:328:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:337:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:343:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:350:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:356:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:362:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:369:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:377:8: declaration uses `sorry`
+warning: VoltageDropChallenge.lean:390:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, VoltageDrop.wellPosed_lattice, VoltageDrop.wellPosed_hexagonal, VoltageDrop.maxDrop_scale, VoltageDrop.areal_density, VoltageDrop.areal_density_sides, VoltageDrop.voltage_neg, VoltageDrop.lattice_invariant_iff, VoltageDrop.quasiPeriodicity, VoltageDrop.lemma1_square, VoltageDrop.lemma1_triangular, VoltageDrop.lemma2, VoltageDrop.lemma3, VoltageDrop.lemma3_sums, VoltageDrop.lemma3_values, VoltageDrop.theorem1, VoltageDrop.theorem2_square, VoltageDrop.theorem2_triangular, VoltageDrop.theorem2_values, VoltageDrop.sigma_centers, VoltageDrop.maxDrop_square_isBigO, VoltageDrop.maxDrop_triangular_isBigO, VoltageDrop.hexagonal_drop, VoltageDrop.hexagonal_drop_isBigO, VoltageDrop.hexagonal_value, VoltageDrop.hexagonal_drop_le_maxDrop, VoltageDrop.triangular_lt_square, VoltageDrop.triangular_lt_hexagonal, VoltageDrop.square_lt_hexagonal, VoltageDrop.maxDrop_order, VoltageDrop.location_square, VoltageDrop.location_triangular, VoltageDrop.claim_section6, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from VoltageDropChallenge
+Building VoltageDropSolution
+Build completed successfully (20542 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, VoltageDrop.wellPosed_lattice, VoltageDrop.wellPosed_hexagonal, VoltageDrop.maxDrop_scale, VoltageDrop.areal_density, VoltageDrop.areal_density_sides, VoltageDrop.voltage_neg, VoltageDrop.lattice_invariant_iff, VoltageDrop.quasiPeriodicity, VoltageDrop.lemma1_square, VoltageDrop.lemma1_triangular, VoltageDrop.lemma2, VoltageDrop.lemma3, VoltageDrop.lemma3_sums, VoltageDrop.lemma3_values, VoltageDrop.theorem1, VoltageDrop.theorem2_square, VoltageDrop.theorem2_triangular, VoltageDrop.theorem2_values, VoltageDrop.sigma_centers, VoltageDrop.maxDrop_square_isBigO, VoltageDrop.maxDrop_triangular_isBigO, VoltageDrop.hexagonal_drop, VoltageDrop.hexagonal_drop_isBigO, VoltageDrop.hexagonal_value, VoltageDrop.hexagonal_drop_le_maxDrop, VoltageDrop.triangular_lt_square, VoltageDrop.triangular_lt_hexagonal, VoltageDrop.square_lt_hexagonal, VoltageDrop.maxDrop_order, VoltageDrop.location_square, VoltageDrop.location_triangular, VoltageDrop.claim_section6, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from VoltageDropSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
