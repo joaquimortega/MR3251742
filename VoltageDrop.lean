@@ -22,6 +22,7 @@ public import VoltageDrop.Numerics.ArcConst
 public import VoltageDrop.Numerics.Constants
 public import VoltageDrop.Numerics.HexLines
 public import VoltageDrop.Numerics.LatticeSums
+public import VoltageDrop.Numerics.LineSeries
 public import VoltageDrop.Numerics.Lines
 public import VoltageDrop.Numerics.ZetaBounds
 public import VoltageDrop.Sigma.Basic

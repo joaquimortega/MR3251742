@@ -11,8 +11,10 @@ public import VoltageDrop.Values.HalfPeriod
 # Rigorous bounds for the integrals `arcConst 4` and `arcConst 6`
 
 The involution `y ↦ √((1 - y²) / (1 + k y²))` (`k = 1` for `q = 4`, `k = 2` for `q = 6`) shows that
-`∫₀¹ = 2 ∫₀^c`, `c` its fixed point. On `[0, c]` the binomial series of `(1 - s^q)^{-1/2}` is
-truncated. See `blueprint/F_numerics.md`.
+`∫₀¹ (1 - s^q)^{-1/2} ds = 2 ∫₀^c`, `c` its fixed point: the sum of the primitive at `y` and at the
+image of `y` has derivative zero. On `[0, c]` the binomial series of `(1 - t)^{-1/2}`, `t = s^q`, is
+truncated (after `16` terms for `q = 4` and `11` terms for `q = 6`), with a geometric bound for the
+rest, and the polynomial is integrated. See `blueprint/F_numerics.md`.
 -/
 
 open Set MeasureTheory intervalIntegral
@@ -25,8 +27,9 @@ namespace VoltageDrop
 /-! ## The truncated binomial series -/
 
 /-- The coefficient `binom(2k, k) / 4^k` of the series of `(1 - t)^{-1/2}`. -/
-def binomCoeff (k : ℕ) : ℝ := k.centralBinom / 4 ^ k
+private def binomCoeff (k : ℕ) : ℝ := k.centralBinom / 4 ^ k
 
+/-- The recursion `(k + 1) a_{k+1} = (k + 1/2) a_k` of the coefficients. -/
 private theorem binomCoeff_succ (k : ℕ) :
     (k + 1 : ℝ) * binomCoeff (k + 1) = (k + 1 / 2) * binomCoeff k := by
   have h : ((k + 1 : ℕ) : ℝ) * ((k + 1).centralBinom : ℝ) =
@@ -37,28 +40,29 @@ private theorem binomCoeff_succ (k : ℕ) :
   field_simp
   linear_combination 2 * h
 
+/-- The coefficients of the binomial series are nonnegative. -/
 private theorem binomCoeff_nonneg (k : ℕ) : 0 ≤ binomCoeff k := by
   unfold binomCoeff; positivity
 
 /-- The Taylor polynomial of degree `n` of `(1 - t)^{-1/2}`. -/
-def binomPoly (n : ℕ) (t : ℝ) : ℝ := ∑ k ∈ Finset.range (n + 1), binomCoeff k * t ^ k
+private def binomPoly (n : ℕ) (t : ℝ) : ℝ := ∑ k ∈ Finset.range (n + 1), binomCoeff k * t ^ k
 
 /-- The derivative of `binomPoly n`. -/
 private def binomPolyDeriv (n : ℕ) (t : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), binomCoeff k * (k * t ^ (k - 1))
 
+/-- The derivative of `binomPoly n` is `binomPolyDeriv n`. -/
 private theorem hasDerivAt_binomPoly (n : ℕ) (t : ℝ) :
     HasDerivAt (binomPoly n) (binomPolyDeriv n t) t :=
   HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_pow k t).const_mul _
 
+/-- `P_n` solves the equation `P' (1 - t) = P / 2` of `(1 - t)^{-1/2}` up to one term. -/
 private theorem binomPoly_ode (n : ℕ) (t : ℝ) :
     binomPolyDeriv n t * (1 - t) - binomPoly n t / 2 =
       -((n + 1) * binomCoeff (n + 1) * t ^ n) := by
   induction n with
   | zero =>
-    have h := binomCoeff_succ 0
-    simp [binomPolyDeriv, binomPoly, binomCoeff] at h ⊢
-    norm_num [Nat.centralBinom_eq_two_mul_choose]
+    norm_num [binomPolyDeriv, binomPoly, binomCoeff, Nat.centralBinom_eq_two_mul_choose]
   | succ n ih =>
     have hD : binomPolyDeriv (n + 1) t =
         binomPolyDeriv n t + binomCoeff (n + 1) * ((n + 1 : ℕ) * t ^ n) := by
@@ -71,6 +75,7 @@ private theorem binomPoly_ode (n : ℕ) (t : ℝ) :
     push_cast
     linear_combination ih + t ^ n * t * h
 
+/-- The derivative of `(1 - t)^{-1/2}`. -/
 private theorem hasDerivAt_inv_sqrt {t : ℝ} (ht : t < 1) :
     HasDerivAt (fun t : ℝ ↦ (√(1 - t))⁻¹) (1 / (2 * √(1 - t) ^ 3)) t := by
   have h1 : (0 : ℝ) < 1 - t := sub_pos.2 ht
@@ -80,6 +85,7 @@ private theorem hasDerivAt_inv_sqrt {t : ℝ} (ht : t < 1) :
   have := (Real.sqrt_pos.2 h1).ne'
   field_simp
 
+/-- The derivative of `P_n(t) √(1 - t)`, which is nonpositive for `t ≥ 0`. -/
 private theorem hasDerivAt_binomPoly_mul_sqrt (n : ℕ) {t : ℝ} (ht : t < 1) :
     HasDerivAt (fun t ↦ binomPoly n t * √(1 - t))
       (-((n + 1) * binomCoeff (n + 1) * t ^ n) / √(1 - t)) t := by
@@ -95,7 +101,7 @@ private theorem hasDerivAt_binomPoly_mul_sqrt (n : ℕ) {t : ℝ} (ht : t < 1) :
   ring
 
 /-- The two-sided bound of `(1 - t)^{-1/2}` by its Taylor polynomial. -/
-theorem binomPoly_bounds (n : ℕ) {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
+private theorem binomPoly_bounds (n : ℕ) {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
     binomPoly n t ≤ (√(1 - t))⁻¹ ∧
       (√(1 - t))⁻¹ ≤ binomPoly n t + binomCoeff (n + 1) * t ^ (n + 1) / (1 - t) := by
   have hlt {x : ℝ} (hx : x ∈ Icc 0 t) : x < 1 := hx.2.trans_lt h1
@@ -162,9 +168,11 @@ theorem binomPoly_bounds (n : ℕ) {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) :
 /-- The integrand of `arcConst q`. -/
 private def arcFun (q : ℕ) (s : ℝ) : ℝ := 1 / √(1 - s ^ q)
 
+/-- The integrand is measurable. -/
 private theorem measurable_arcFun (q : ℕ) : Measurable (arcFun q) :=
   (by fun_prop : Measurable fun s : ℝ ↦ 1 / √(1 - s ^ q))
 
+/-- The integrand is integrable on `[0, 1]`: it is at most `(1 - s)^{-1/2}`. -/
 private theorem intervalIntegrable_arcFun {q : ℕ} (hq : q ≠ 0) :
     IntervalIntegrable (arcFun q) volume 0 1 := by
   have h1 : IntervalIntegrable (fun s : ℝ ↦ (1 - s) ^ (-(1 / 2) : ℝ)) volume 0 1 := by
@@ -182,11 +190,13 @@ private theorem intervalIntegrable_arcFun {q : ℕ} (hq : q ≠ 0) :
       ← Real.sqrt_eq_rpow, one_div]
     exact inv_anti₀ (Real.sqrt_pos.2 h2) (Real.sqrt_le_sqrt (by linarith))
 
+/-- The integrand is continuous on `[0, 1)`. -/
 private theorem continuousAt_arcFun {q : ℕ} (hq : q ≠ 0) {s : ℝ} (h0 : 0 ≤ s) (h1 : s < 1) :
     ContinuousAt (arcFun q) s := by
   have : 0 < 1 - s ^ q := sub_pos.2 (pow_lt_one₀ h0 h1 hq)
   exact continuousAt_const.div (by fun_prop) (Real.sqrt_pos.2 this).ne'
 
+/-- The fundamental theorem of calculus for the integrand on `(0, 1)`. -/
 private theorem hasDerivAt_primitive_arcFun {q : ℕ} (hq : q ≠ 0) {y : ℝ} (h0 : 0 < y)
     (h1 : y < 1) : HasDerivAt (fun u ↦ ∫ s in (0 : ℝ)..u, arcFun q s) (arcFun q y) y := by
   refine integral_hasDerivAt_right ?_ ?_ (continuousAt_arcFun hq h0.le h1)
@@ -228,6 +238,8 @@ private theorem arcConst_eq_two_mul {q : ℕ} (hq : q ≠ 0) {c : ℝ} (hc0 : 0 
 /-- The substitution `y ↦ √((1 - y²) / (1 + k y²))`. -/
 private def arcInv (k y : ℝ) : ℝ := √((1 - y ^ 2) / (1 + k * y ^ 2))
 
+/-- `∫₀¹ = 2 ∫₀^c` if the substitution `arcInv k` has the fixed point `c` and transforms
+`1 - y^q` as stated. -/
 private theorem arcConst_eq_two_mul_arcInv {q : ℕ} (hq : q ≠ 0) {k c : ℝ} (hk : 0 ≤ k)
     (hc0 : 0 < c) (hc1 : c < 1) (hfix : (1 - c ^ 2) / (1 + k * c ^ 2) = c ^ 2)
     (heq : ∀ y ∈ Ioo (0 : ℝ) 1, 1 - arcInv k y ^ q =
@@ -280,15 +292,18 @@ private theorem arcConst_eq_two_mul_arcInv {q : ℕ} (hq : q ≠ 0) {k c : ℝ} 
     field_simp
     rw [div_self hy1.1.ne']
 
+/-- The square of `arcInv k y`. -/
 private theorem arcInv_sq {k y : ℝ} (hk : 0 ≤ k) (hy : y ∈ Ioo (0 : ℝ) 1) :
     arcInv k y ^ 2 = (1 - y ^ 2) / (1 + k * y ^ 2) :=
   Real.sq_sqrt (div_nonneg (sub_nonneg.2 (pow_le_one₀ hy.1.le hy.2.le)) (by positivity))
 
+/-- `arcInv k y` does not vanish on `(0, 1)`. -/
 private theorem arcInv_ne_zero {k y : ℝ} (hk : 0 ≤ k) (hy : y ∈ Ioo (0 : ℝ) 1) :
     arcInv k y ≠ 0 :=
   (Real.sqrt_pos.2 (div_pos (sub_pos.2 (pow_lt_one₀ hy.1.le hy.2 two_ne_zero))
     (by positivity))).ne'
 
+/-- `arcConst 4` is twice the integral up to `c = √(√2 - 1)`. -/
 private theorem arcConst_four_eq_two_mul {c : ℝ} (hc0 : 0 < c) (hc : c ^ 2 = √2 - 1) :
     arcConst 4 = 2 * ∫ s in (0 : ℝ)..c, arcFun 4 s := by
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
@@ -307,6 +322,7 @@ private theorem arcConst_four_eq_two_mul {c : ℝ} (hc0 : 0 < c) (hc : c ^ 2 = �
     field_simp
     ring
 
+/-- `arcConst 6` is twice the integral up to `c = √((√3 - 1) / 2)`. -/
 private theorem arcConst_six_eq_two_mul {c : ℝ} (hc0 : 0 < c) (hc : c ^ 2 = (√3 - 1) / 2) :
     arcConst 6 = 2 * ∫ s in (0 : ℝ)..c, arcFun 6 s := by
   have h2 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
@@ -325,6 +341,7 @@ private theorem arcConst_six_eq_two_mul {c : ℝ} (hc0 : 0 < c) (hc : c ^ 2 = (�
 
 /-! ## The bounds -/
 
+/-- The integral of `P_n(s^q)` over `[0, c]`. -/
 private theorem integral_binomPoly (q n : ℕ) (c : ℝ) :
     ∫ s in (0 : ℝ)..c, binomPoly n (s ^ q) =
       c * ∑ k ∈ Finset.range (n + 1), binomCoeff k * (c ^ q) ^ k / (q * k + 1) := by
@@ -338,6 +355,7 @@ private theorem integral_binomPoly (q n : ℕ) (c : ℝ) :
   push_cast
   ring
 
+/-- The bounds of `∫₀^c (1 - s^q)^{-1/2}` given by the truncated series. -/
 private theorem integral_arcFun_bounds {q n : ℕ} (hq : q ≠ 0) {c : ℝ} (hc0 : 0 ≤ c)
     (hc1 : c < 1) :
     c * ∑ k ∈ Finset.range (n + 1), binomCoeff k * (c ^ q) ^ k / (q * k + 1) ≤
@@ -421,6 +439,11 @@ private theorem two_mul_integral_mem {q n : ℕ} (hq : q ≠ 0) {c cl ch tl th :
     have : 0 < 1 - c ^ q := sub_pos.2 (ht2.trans_lt hth)
     exact add_nonneg (hsum0 ht0) (by positivity)
 
+/-- `√3` to twenty decimals. -/
+theorem sqrt_three_mem_d20 :
+    √3 ∈ Icc (1.73205080756887729352 : ℝ) 1.73205080756887729353 :=
+  ⟨Real.le_sqrt_of_sq_le (by norm_num), Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩⟩
+
 /-- `arcConst 4 = 1.3110287771460599…`. -/
 theorem arcConst_four_mem :
     arcConst 4 ∈ Icc (1.31102877714605 : ℝ) 1.31102877714606 := by
@@ -459,9 +482,7 @@ theorem arcConst_six_mem :
   set c : ℝ := √((√3 - 1) / 2)
   have hcsq : c ^ 2 = (√3 - 1) / 2 := Real.sq_sqrt (by linarith)
   have : 0 ≤ c := Real.sqrt_nonneg _
-  have s1 : (1.73205080756887729352 : ℝ) ≤ √3 := Real.le_sqrt_of_sq_le (by norm_num)
-  have s2 : √3 ≤ (1.73205080756887729353 : ℝ) :=
-    Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+  obtain ⟨s1, s2⟩ := sqrt_three_mem_d20
   have c1 : (0.605000333706055609 : ℝ) ≤ c :=
     Real.le_sqrt_of_sq_le (le_trans (b := (1.73205080756887729352 - 1) / 2) (by norm_num)
       (by linarith))

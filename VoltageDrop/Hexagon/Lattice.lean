@@ -27,21 +27,6 @@ open scoped InnerProductSpace Laplacian Real ComplexConjugate
 
 namespace VoltageDrop
 
-/-- `d₃ = √(2/3) d₂`. -/
-theorem hexSide_eq : hexSide = √(2 / 3) * triSide := by
-  have h27 : (27 : ℝ) ^ (1 / 4 : ℝ) = √3 * 3 ^ (1 / 4 : ℝ) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num),
-      show (27 : ℝ) = 3 ^ (3 : ℕ) by norm_num, ← Real.rpow_natCast_mul (by norm_num)]
-    norm_num
-  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have : (0 : ℝ) < 3 ^ (1 / 4 : ℝ) := by positivity
-  rw [hexSide, triSide, h27, Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 2)]
-  field_simp
-  rw [sq, h2]
-
-/-- `d₃` is positive. -/
-theorem hexSide_pos : 0 < hexSide := by unfold hexSide; positivity
-
 /-- `√(3/2) d₃ = d₂`. -/
 theorem sqrt_mul_hexSide : √(3 / 2) * hexSide = triSide := by
   rw [hexSide_eq, ← mul_assoc, ← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 3 / 2)]
@@ -63,11 +48,6 @@ theorem norm_sqrt_two_mul_exp : ‖(√2 : ℂ) * exp (π / 6 * I)‖ = √2 := 
 /-- The number `√2 β` is not zero. -/
 theorem sqrt_two_mul_exp_ne_zero : (√2 : ℂ) * exp (π / 6 * I) ≠ 0 :=
   mul_ne_zero (by simp) (exp_ne_zero _)
-
-/-- `Im α = √3 / 2`. -/
-theorem im_exp_pi_div_three : (exp (π / 3 * I)).im = √3 / 2 := by
-  rw [exp_pi_div_three_mul_I]
-  simp
 
 /-- `√3 β = 1 + α`. -/
 theorem sqrt_three_mul_exp_pi_div_six : (√3 : ℂ) * exp (π / 6 * I) = 1 + exp (π / 3 * I) := by
@@ -289,19 +269,6 @@ theorem hexCubicConst_eq :
   rw [tsum_mul_left]
   ring
 
-/-- `d₂² = 2 / √3`. -/
-theorem triSide_sq : triSide ^ 2 = 2 / √3 := by
-  have h4 : (3 ^ (1 / 4 : ℝ) : ℝ) ^ 2 = √3 := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by norm_num)]
-    norm_num
-  rw [triSide, div_pow, Real.sq_sqrt (by norm_num), h4]
-
-/-- `d₃² = 4 / (3√3)`. -/
-theorem hexSide_sq : hexSide ^ 2 = 4 / (3 * √3) := by
-  rw [hexSide_eq, mul_pow, Real.sq_sqrt (by norm_num), triSide_sq]
-  field_simp
-  ring
-
 /-- `|b_t| = d₃ / √2`. -/
 theorem norm_center_eq : ‖center 6 triSide‖ = hexSide / √2 := by
   have h := hexSide_pos
@@ -309,14 +276,6 @@ theorem norm_center_eq : ‖center 6 triSide‖ = hexSide / √2 := by
   rw [norm_center_six_sq, div_pow, hexSide_sq, Real.sq_sqrt (by norm_num)]
   field_simp
   ring
-
-/-- `d₃ < 1`. -/
-theorem hexSide_lt_one : hexSide < 1 := by
-  have h3 : (3 / 2 : ℝ) ≤ √3 := by rw [Real.le_sqrt] <;> norm_num
-  have h : hexSide ^ 2 < 1 ^ 2 := by
-    rw [hexSide_sq, div_lt_iff₀ (by positivity)]
-    linarith
-  exact lt_of_pow_lt_pow_left₀ 2 zero_le_one h
 
 /-- The centre of a hexagon is not covered by the pads. -/
 theorem zero_mem_region_hexagonalVertices {ε : ℝ} (hε : ε < hexSide) :

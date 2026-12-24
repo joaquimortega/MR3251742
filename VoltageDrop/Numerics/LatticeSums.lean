@@ -5,347 +5,41 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import VoltageDrop.Lattice.Pair
-public import VoltageDrop.Numerics.Lines
-public import VoltageDrop.Numerics.ZetaBounds
+public import VoltageDrop.Hexagon.Lattice
+public import VoltageDrop.Numerics.LineSeries
 public import VoltageDrop.Numerics.HexLines
 
 /-!
 # Numerical values of the lattice sums
 
-The values (4.22) and (4.23), and a bound for the constant of the hexagonal arrangement. The
-sums over the lines of the lattice are computed with the Lipschitz formula. See
+The values (4.22) and (4.23), and a bound for the constant of the hexagonal arrangement. See
 `blueprint/F_numerics.md`.
 
-## Implementation notes
+* `A_4`, `A_6`: the series of `Numerics/LineSeries`. The first three terms of the exponentially
+  decaying part are evaluated from rational bounds of `π`, `√3`, `e^{-2π}`, `e^{-π√3}`, the other
+  ones are bounded by a geometric series, and `ζ(3)`, `ζ(5)` are bounded in `Numerics/ZetaBounds`.
+* `hexCubicConst`: the points of the lattice `R` lie on lines at distances `|3m/2 - 1| d₃` from the
+  vertex `d₃`, with spacing `√3 d₃`. The two nearest lines and a general line are bounded in
+  `Numerics/HexLines`, and the sum over the other lines is bounded by a telescoping series.
 
-The exponentially small parts of the sums over the lines are summed in closed form in
-`z = e^{2πiτ}`, which is real on the lines used (`Numerics/Lines`). The bounds of `ζ(3)` and `ζ(5)`
-are in `Numerics/ZetaBounds`, those of the lines of the hexagonal arrangement in
-`Numerics/HexLines`.
-
-NOTEBOOK: the paper says that `A_4 = 1.50670300` is correct to eight decimal places; this is the
-truncated value (`1.5067030099…`), the rounded one is `1.50670301`.
+The paper says that `A_4 = 1.50670300` is correct to eight decimal places; this is the truncated
+value (`1.5067030099…`), the rounded one is `1.50670301` (NOTEBOOK.md).
 -/
 
-open Complex Set Metric Filter Topology
-open scoped InnerProductSpace Laplacian Real ComplexConjugate
+open Complex Set
+open scoped Real
 
 @[expose] public noncomputable section
 
 namespace VoltageDrop
 
-/-! ## The lattice sums as double sums -/
-
-/-- A sum over the points of a lattice different from the origin, as a sum over pairs of
-integers. -/
-private theorem tsum_lattice_eq {d α : ℂ} (hd : d ≠ 0) (hα : 0 < α.im) (f : ℂ → ℝ) :
-    ∑' l : ↥(lattice d α \ {0}), f l =
-      ∑' p : ({0}ᶜ : Set (ℤ × ℤ)), f (p.val.1 * d + p.val.2 * (α * d)) := by
-  have hinj {a b : ℤ × ℤ} (h : (a.1 : ℂ) * d + a.2 * (α * d) = b.1 * d + b.2 * (α * d)) :
-      a = b := by
-    have h' : (a.1 : ℂ) + a.2 * α = b.1 + b.2 * α :=
-      mul_right_cancel₀ hd (by linear_combination h)
-    have hi : (a.2 : ℝ) * α.im = b.2 * α.im := by simpa using congrArg Complex.im h'
-    have h2 : a.2 = b.2 := by exact_mod_cast mul_right_cancel₀ hα.ne' hi
-    rw [h2] at h'
-    exact Prod.ext (by exact_mod_cast add_right_cancel h') h2
-  have h0 (p : ℤ × ℤ) : (p.1 : ℂ) * d + p.2 * (α * d) = 0 ↔ p = 0 :=
-    ⟨fun h ↦ hinj (by simpa using h), fun h ↦ by simp [h]⟩
-  let e : ({0}ᶜ : Set (ℤ × ℤ)) → ↥(lattice d α \ {0}) := fun p ↦
-    ⟨p.val.1 * d + p.val.2 * (α * d), ⟨p.val.1, p.val.2, rfl⟩, fun h ↦ p.property ((h0 _).1 h)⟩
-  have he : Function.Bijective e := by
-    constructor
-    · intro a b h
-      exact Subtype.ext (hinj (congrArg Subtype.val h))
-    · rintro ⟨z, ⟨m, n, rfl⟩, hz⟩
-      exact ⟨⟨(m, n), fun h ↦ hz ((h0 _).2 h)⟩, rfl⟩
-  exact ((Equiv.ofBijective e he).tsum_eq fun l : ↥(lattice d α \ {0}) ↦ f l).symm
-
-/-- The double series of the inverse powers of a lattice converges. -/
-private theorem summable_pairs {d α : ℂ} (hd : d ≠ 0) (hα : 0 < α.im) {s : ℕ} (hs : 2 < s) :
-    Summable fun p : ℤ × ℤ ↦ 1 / ‖(p.1 : ℂ) * d + p.2 * (α * d)‖ ^ s := by
-  have h := summable_inv_norm_sub_pow hd hα 0 hs
-  simp only [sub_zero] at h
-  refine h.comp_injective (i := fun p : ℤ × ℤ ↦
-    (⟨p.1 * d + p.2 * (α * d), p.1, p.2, rfl⟩ : lattice d α)) fun a b hab ↦ ?_
-  have h' : (a.1 : ℂ) + a.2 * α = b.1 + b.2 * α :=
-    mul_right_cancel₀ hd (by linear_combination congrArg Subtype.val hab)
-  have hi : (a.2 : ℝ) * α.im = b.2 * α.im := by simpa using congrArg Complex.im h'
-  have h2 : a.2 = b.2 := by exact_mod_cast mul_right_cancel₀ hα.ne' hi
-  rw [h2] at h'
-  exact Prod.ext (by exact_mod_cast add_right_cancel h') h2
-
-private theorem norm_sq_square (m n : ℤ) :
-    ‖(m : ℂ) * 1 + n * (I * 1)‖ ^ 2 = (m : ℝ) ^ 2 + (n : ℝ) ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp
-  ring
-
-private theorem exp_pi_div_three :
-    exp (π / 3 * I) = (1 / 2 : ℝ) + (√3 / 2 : ℝ) * I := by
-  rw [show (π : ℂ) / 3 = ((π / 3 : ℝ) : ℂ) by push_cast; rfl, exp_mul_I, ← ofReal_cos,
-    ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-
-private theorem exp_pi_div_three_im : 0 < (exp (π / 3 * I)).im := by
-  rw [exp_pi_div_three]
-  simp
-
-private theorem triSide_pos : 0 < triSide := by unfold triSide; positivity
-
-private theorem triSide_sq : triSide ^ 2 = 2 / √3 := by
-  have h : ((3 : ℝ) ^ (1 / 4 : ℝ)) ^ 2 = √3 := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by norm_num)]
-    norm_num
-  rw [triSide, div_pow, Real.sq_sqrt zero_le_two, h]
-
-private theorem norm_sq_triangular (m n : ℤ) :
-    ‖(m : ℂ) * triSide + n * (exp (π / 3 * I) * triSide)‖ ^ 2 =
-      triSide ^ 2 * ((m : ℝ) ^ 2 + (n : ℝ) ^ 2 + m * n) := by
-  have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  rw [Complex.sq_norm, Complex.normSq_apply, exp_pi_div_three]
-  simp
-  linear_combination ((n : ℝ) ^ 2 * triSide ^ 2 / 4) * h3
-
-/-- `A_4` as a double sum, (4.22). -/
-theorem latticeConst_four : latticeConst 4 squareLattice =
-    1 / 4 * ∑' p : ({0}ᶜ : Set (ℤ × ℤ)), 1 / ((p.val.1 : ℝ) ^ 2 + (p.val.2 : ℝ) ^ 2) ^ 2 := by
-  rw [latticeConst, squareLattice,
-    tsum_lattice_eq one_ne_zero (by simp) fun z ↦ 1 / ‖z‖ ^ 4]
-  congr 2 with p
-  rw [show ∀ x : ℝ, x ^ 4 = (x ^ 2) ^ 2 by intro x; ring, norm_sq_square]
-
-/-- `A_6` as a double sum, (4.23). -/
-theorem latticeConst_six : latticeConst 6 triangularLattice =
-    √3 / 16 * ∑' p : ({0}ᶜ : Set (ℤ × ℤ)),
-      1 / ((p.val.1 : ℝ) ^ 2 + (p.val.2 : ℝ) ^ 2 + p.val.1 * p.val.2) ^ 3 := by
-  have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have h30 : √3 ≠ 0 := (Real.sqrt_pos.2 three_pos).ne'
-  have h6 : triSide ^ 6 = 8 / (3 * √3) := by
-    rw [show triSide ^ 6 = (triSide ^ 2) ^ 3 by ring, triSide_sq, div_pow,
-      show √3 ^ 3 = 3 * √3 by rw [pow_succ, h3]]
-    norm_num
-  rw [latticeConst, triangularLattice,
-    tsum_lattice_eq (ofReal_ne_zero.2 triSide_pos.ne') exp_pi_div_three_im fun z ↦ 1 / ‖z‖ ^ 6,
-    show (√3 / 16 : ℝ) = 1 / (6 : ℕ) * (3 * √3 / 8) by push_cast; ring,
-    mul_assoc _ (3 * √3 / 8), ← tsum_mul_left (a := 3 * √3 / 8)]
-  congr 2 with p
-  rw [show ∀ x : ℝ, x ^ 6 = (x ^ 2) ^ 3 by intro x; ring, norm_sq_triangular, mul_pow,
-    ← pow_mul, h6]
-  field_simp
-
-/-! ## The sums over the lines -/
-
-/-- The sum over `r ≥ 1` in `E₄`. -/
-private def lineTail₂ (z a : ℝ) : ℝ := z / (1 - z) + a * (z / (1 - z) ^ 2)
-
-/-- The sum over `r ≥ 1` in `E₆`. -/
-private def lineTail₃ (z a : ℝ) : ℝ :=
-  z / (1 - z) + a * (z / (1 - z) ^ 2) + a ^ 2 / 3 * (z * (1 + z) / (1 - z) ^ 3)
-
-/-- The sum over `ℤ` of an even function. -/
-private theorem hasSum_int_even {G : ℤ → ℝ} (hG : Summable G) (he : ∀ n, G (-n) = G n) :
-    HasSum (fun n : ℕ ↦ G (n + 1)) ((∑' n, G n - G 0) / 2) := by
-  have hs : Summable fun n : ℕ ↦ G (n + 1) :=
-    hG.comp_injective (i := fun n : ℕ ↦ (n : ℤ) + 1) fun a b h ↦ by simpa using h
-  have h := (HasSum.of_nat_of_neg_add_one (f := G)
-    (HasSum.zero_add (f := fun n : ℕ ↦ G n) (by exact_mod_cast hs.hasSum))
-    (hs.hasSum.congr_fun fun n ↦ he (n + 1))).tsum_eq
-  refine hs.hasSum_iff.2 ?_
-  rw [h, Nat.cast_zero]
-  push_cast
-  ring
-
-private theorem summable_zeta {k : ℕ} (hk : 1 < k) :
-    Summable fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ k := by
-  have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 hk)
-  simpa using h
-
-private theorem tsum_int_zeta {k : ℕ} (hk : 1 < k) (he : Even k) {s : ℝ}
-    (h : HasSum (fun n : ℕ ↦ 1 / (n : ℝ) ^ k) s) : ∑' n : ℤ, 1 / (n : ℝ) ^ k = 2 * s := by
-  have h1 : HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ k) s := by
-    have := (hasSum_nat_add_iff' 1).2 h
-    simpa [zero_pow (show k ≠ 0 by lia)] using this
-  have := HasSum.of_nat_of_neg_add_one (f := fun n : ℤ ↦ 1 / (n : ℝ) ^ k) (by simpa using h)
-    (by
-      refine h1.congr_fun fun n ↦ ?_
-      push_cast
-      rw [he.neg_pow])
-  rw [this.tsum_eq, two_mul]
-
-/-- `e^{-2π}`. -/
-private def nomeFour : ℝ := Real.exp (-(2 * π))
-
-/-- `e^{-π√3}`. -/
-private def nomeSix : ℝ := Real.exp (-(π * √3))
-
-/-- The part of `A_4` that decays exponentially. -/
-private def termFour (n : ℕ) : ℝ :=
-  π / (2 * ((n : ℝ) + 1) ^ 3) * lineTail₂ (nomeFour ^ (n + 1)) (2 * π * (n + 1))
-
-/-- The part of `A_6` that decays exponentially. -/
-private def termSix (n : ℕ) : ℝ :=
-  π / (3 * ((n : ℝ) + 1) ^ 5) * lineTail₃ ((-nomeSix) ^ (n + 1)) (π * √3 * (n + 1))
-
-private theorem line_four (n : ℕ) :
-    ∑' m : ℤ, 1 / (((n + 1 : ℤ) : ℝ) ^ 2 + (m : ℝ) ^ 2) ^ 2 =
-      π / 2 * (1 / ((n : ℝ) + 1) ^ 3) + 2 * termFour n := by
-  have hy : (0 : ℝ) < n + 1 := by positivity
-  have hz : cexp (2 * π * I * ((0 : ℝ) + ((n + 1 : ℝ) : ℂ) * I)) =
-      ((nomeFour ^ (n + 1) : ℝ) : ℂ) := by
-    rw [nomeFour, ← Real.exp_natCast_mul, ofReal_exp]
-    congr 1
-    push_cast
-    linear_combination (2 * (π : ℂ) * (n + 1)) * I_sq
-  have h := (hasSum_line_two hy hz).tsum_eq
-  simp only [zero_add] at h
-  rw [show (∑' m : ℤ, 1 / (((n + 1 : ℤ) : ℝ) ^ 2 + (m : ℝ) ^ 2) ^ 2) =
-      ∑' m : ℤ, 1 / ((m : ℝ) ^ 2 + ((n : ℝ) + 1) ^ 2) ^ 2 by
-    refine tsum_congr fun m ↦ ?_
-    push_cast
-    rw [add_comm], h, termFour, lineTail₂]
-  field_simp
-
-private theorem line_six (n : ℕ) :
-    ∑' m : ℤ, 1 / ((m : ℝ) ^ 2 + ((n + 1 : ℤ) : ℝ) ^ 2 + m * ((n + 1 : ℤ) : ℝ)) ^ 3 =
-      4 * π / (3 * √3) * (1 / ((n : ℝ) + 1) ^ 5) + 8 / √3 * termSix n := by
-  have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have h30 : √3 ≠ 0 := (Real.sqrt_pos.2 three_pos).ne'
-  set x : ℝ := (n + 1) / 2 with hx
-  set y : ℝ := √3 * (n + 1) / 2 with hy'
-  have hy : 0 < y := by positivity
-  have hz : cexp (2 * π * I * ((x : ℂ) + (y : ℂ) * I)) =
-      (((-nomeSix) ^ (n + 1) : ℝ) : ℂ) := by
-    have e : 2 * π * I * ((x : ℂ) + (y : ℂ) * I) =
-        ((n + 1 : ℕ) : ℂ) * (π * I + ((-(π * √3) : ℝ) : ℂ)) := by
-      rw [hx, hy']
-      push_cast
-      linear_combination ((π : ℂ) * (√3 : ℝ) * (n + 1)) * I_sq
-    rw [e, Complex.exp_natCast_mul, Complex.exp_add, exp_pi_mul_I, ← ofReal_exp, nomeSix]
-    push_cast
-    ring
-  have h := (hasSum_line_three hy hz).tsum_eq
-  rw [show (∑' m : ℤ, 1 / ((m : ℝ) ^ 2 + ((n + 1 : ℤ) : ℝ) ^ 2 + m * ((n + 1 : ℤ) : ℝ)) ^ 3) =
-      ∑' m : ℤ, 1 / ((x + m) ^ 2 + y ^ 2) ^ 3 by
-    refine tsum_congr fun m ↦ ?_
-    congr 2
-    rw [hx, hy']
-    push_cast
-    linear_combination (-((n : ℝ) + 1) ^ 2 / 4) * h3, h, termSix, lineTail₃]
-  have ha : 2 * π * y = π * √3 * (n + 1) := by rw [hy']; ring
-  have hy5 : y ^ 5 = 9 * √3 * (n + 1) ^ 5 / 32 := by
-    rw [hy', div_pow, mul_pow, show √3 ^ 5 = (√3 ^ 2) ^ 2 * √3 by ring, h3]
-    ring
-  rw [ha, hy5]
-  field_simp
-  ring
-
-/-- `A_4` as a rapidly convergent series. -/
-private theorem hasSum_termFour :
-    HasSum termFour
-      (latticeConst 4 squareLattice - π ^ 4 / 180 -
-        π / 4 * ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 3) := by
-  set f : ℤ × ℤ → ℝ := fun p ↦ 1 / ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2) ^ 2 with hf
-  have hs : Summable f := by
-    refine (summable_pairs one_ne_zero (α := I) (by simp) (s := 4) (by norm_num)).congr
-      fun p ↦ ?_
-    rw [show ∀ x : ℝ, x ^ 4 = (x ^ 2) ^ 2 by intro x; ring, norm_sq_square]
-  have hA : latticeConst 4 squareLattice = 1 / 4 * ∑' m : ℤ, ∑' n : ℤ, f (m, n) := by
-    rw [latticeConst_four, ← hs.tsum_prod]
-    congr 1
-    exact tsum_subtype_eq_of_support_subset (f := f) (s := {0}ᶜ) fun p hp h ↦
-      hp (by rw [show p = 0 from h]; simp [hf])
-  set G : ℤ → ℝ := fun m ↦ ∑' n : ℤ, f (m, n) with hG
-  have hGs : Summable G := hs.prod
-  have hGe (m : ℤ) : G (-m) = G m := by simp [hG, hf]
-  have hG0 : G 0 = 2 * (π ^ 4 / 90) := by
-    have e : G 0 = ∑' n : ℤ, 1 / (n : ℝ) ^ 4 := by
-      refine tsum_congr fun n ↦ ?_
-      simp only [hf, Int.cast_zero]
-      ring
-    rw [e, tsum_int_zeta (by norm_num) (by decide) hasSum_zeta_four]
-  have h := (hasSum_int_even hGs hGe).sub
-    ((summable_zeta (k := 3) (by norm_num)).hasSum.mul_left (π / 2))
-  have h' := h.div_const 2
-  have e : (fun n : ℕ ↦ (G (n + 1) - π / 2 * (1 / ((n : ℝ) + 1) ^ 3)) / 2) = termFour := by
-    funext n
-    have : G (n + 1) = π / 2 * (1 / ((n : ℝ) + 1) ^ 3) + 2 * termFour n := line_four n
-    rw [this]
-    ring
-  rw [e] at h'
-  convert h' using 1
-  rw [hA, hG0]
-  ring
-
-/-- `A_6` as a rapidly convergent series. -/
-private theorem hasSum_termSix :
-    HasSum termSix
-      (latticeConst 6 triangularLattice - √3 * π ^ 6 / 7560 -
-        π / 6 * ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 5) := by
-  have : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have h30 : √3 ≠ 0 := (Real.sqrt_pos.2 three_pos).ne'
-  set f : ℤ × ℤ → ℝ := fun p ↦ 1 / ((p.2 : ℝ) ^ 2 + (p.1 : ℝ) ^ 2 + p.2 * p.1) ^ 3 with hf
-  have hs : Summable f := by
-    have h := (summable_pairs (ofReal_ne_zero.2 triSide_pos.ne') exp_pi_div_three_im (s := 6)
-      (by norm_num)).mul_left (triSide ^ 6)
-    refine ((Equiv.prodComm ℤ ℤ).summable_iff.2 h).congr fun p ↦ ?_
-    rw [Function.comp_apply, show ∀ x : ℝ, x ^ 6 = (x ^ 2) ^ 3 by intro x; ring,
-      show ∀ x : ℝ, x ^ 6 = (x ^ 2) ^ 3 by intro x; ring, norm_sq_triangular, mul_pow,
-      mul_one_div, div_mul_cancel_left₀ (pow_ne_zero _ (pow_ne_zero _ triSide_pos.ne'))]
-    exact (one_div _).symm
-  have hA : latticeConst 6 triangularLattice = √3 / 16 * ∑' n : ℤ, ∑' m : ℤ, f (n, m) := by
-    rw [latticeConst_six, ← hs.tsum_prod, ← (Equiv.prodComm ℤ ℤ).tsum_eq f]
-    congr 1
-    exact tsum_subtype_eq_of_support_subset (f := fun p ↦ f (Equiv.prodComm ℤ ℤ p))
-      (s := {0}ᶜ) fun p hp h ↦ hp (by rw [show p = 0 from h]; simp [hf])
-  set G : ℤ → ℝ := fun n ↦ ∑' m : ℤ, f (n, m)
-  have hGs : Summable G := hs.prod
-  have hGe (n : ℤ) : G (-n) = G n := by
-    refine ((Equiv.neg ℤ).tsum_eq fun m ↦ f (-n, m)).symm.trans (tsum_congr fun m ↦ ?_)
-    simp only [hf, Equiv.neg_apply]
-    push_cast
-    ring
-  have hG0 : G 0 = 2 * (π ^ 6 / 945) := by
-    have e : G 0 = ∑' n : ℤ, 1 / (n : ℝ) ^ 6 := by
-      refine tsum_congr fun n ↦ ?_
-      simp only [hf, Int.cast_zero]
-      ring
-    have h6 : HasSum (fun n : ℕ ↦ 1 / (n : ℝ) ^ 6) (π ^ 6 / 945) := by
-      have h := hasSum_zeta_nat (k := 3) (by norm_num)
-      have hb : bernoulli 6 = 1 / 42 := by
-        rw [bernoulli_eq_bernoulli'_of_ne_one (by norm_num)]
-        have h5 : bernoulli' 5 = 0 := bernoulli'_eq_zero_of_odd (by decide) (by norm_num)
-        rw [bernoulli'_def]
-        simp only [Finset.sum_range_succ, Finset.sum_range_zero, bernoulli'_zero, bernoulli'_one,
-          bernoulli'_two, bernoulli'_three, bernoulli'_four, h5]
-        norm_num [Nat.choose_eq_factorial_div_factorial, Nat.factorial_succ]
-      convert h using 1
-      rw [hb]
-      norm_num [Nat.factorial_succ]
-      ring
-    rw [e, tsum_int_zeta (by norm_num) (by decide) h6]
-  have h := (hasSum_int_even hGs hGe).sub
-    ((summable_zeta (k := 5) (by norm_num)).hasSum.mul_left (4 * π / (3 * √3)))
-  have h' := h.mul_left (√3 / 8)
-  have e : (fun n : ℕ ↦ √3 / 8 * (G (n + 1) - 4 * π / (3 * √3) * (1 / ((n : ℝ) + 1) ^ 5))) =
-      termSix := by
-    funext n
-    have : G (n + 1) = 4 * π / (3 * √3) * (1 / ((n : ℝ) + 1) ^ 5) + 8 / √3 * termSix n :=
-      line_six n
-    rw [this]
-    field_simp
-    ring
-  rw [e] at h'
-  convert h' using 1
-  rw [hA, hG0]
-  field_simp
-  ring
-
 /-! ## Numerical bounds -/
 
+/-- `π` to fourteen decimals. -/
 private theorem pi_mem : π ∈ Icc (3.14159265358979 : ℝ) 3.14159265358980 :=
   ⟨le_trans (by norm_num) Real.pi_gt_d20.le, Real.pi_lt_d20.le.trans (by norm_num)⟩
 
+/-- `√3` to fourteen decimals. -/
 private theorem sqrt_three_mem : √3 ∈ Icc (1.73205080756887 : ℝ) 1.73205080756888 :=
   ⟨Real.le_sqrt_of_sq_le (by norm_num), Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩⟩
 
@@ -376,6 +70,7 @@ private theorem exp_neg_eight_mem {x xl xh l h : ℝ} (h1 : xl ≤ x) (h2 : x �
     rw [e]
     exact hhi.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hb0 b 8) hh)
 
+/-- `e^{-2π}` to fifteen decimals. -/
 private theorem nomeFour_mem : nomeFour ∈ Icc (0.001867442731707 : ℝ) 0.001867442731709 := by
   have h := pi_mem
   rw [nomeFour, show 2 * π = 8 * (π / 4) by ring]
@@ -384,6 +79,7 @@ private theorem nomeFour_mem : nomeFour ∈ Icc (0.001867442731707 : ℝ) 0.0018
     (by norm_num) ?_ ?_
   all_goals norm_num [Finset.sum_range_succ, Nat.factorial_succ]
 
+/-- `e^{-π√3}` to fifteen decimals. -/
 private theorem nomeSix_mem : nomeSix ∈ Icc (0.004333420509982 : ℝ) 0.004333420509984 := by
   have h := pi_mem
   have h3 := sqrt_three_mem
@@ -401,11 +97,13 @@ private theorem nomeSix_mem : nomeSix ∈ Icc (0.004333420509982 : ℝ) 0.004333
 private def negTail (u a : ℝ) : ℝ :=
   u / (1 + u) + a * (u / (1 + u) ^ 2) + a ^ 2 / 3 * (u * (1 - u) / (1 + u) ^ 3)
 
+/-- `E₆` at `-u` is `-negTail u a`. -/
 private theorem lineTail₃_neg (u a : ℝ) : lineTail₃ (-u) a = -negTail u a := by
   unfold lineTail₃ negTail
   rw [sub_neg_eq_add, ← sub_eq_add_neg]
   ring
 
+/-- `lineTail₂ z a` is increasing in `0 ≤ z < 1` and in `0 ≤ a`. -/
 private theorem lineTail₂_mem {z a zl zh al ah : ℝ} (hz : z ∈ Icc zl zh) (ha : a ∈ Icc al ah)
     (h0 : 0 ≤ zl) (h1 : zh < 1) (ha0 : 0 ≤ al) :
     lineTail₂ z a ∈ Icc (lineTail₂ zl al) (lineTail₂ zh ah) := by
@@ -420,6 +118,7 @@ private theorem lineTail₂_mem {z a zl zh al ah : ℝ} (hz : z ∈ Icc zl zh) (
   exact ⟨key h0 hz.1 (hz.2.trans_lt h1) ha0 ha.1,
     key (h0.trans hz.1) hz.2 h1 (ha0.trans ha.1) ha.2⟩
 
+/-- `lineTail₃ z a` is increasing in `0 ≤ z < 1` and in `0 ≤ a`. -/
 private theorem lineTail₃_mem {z a zl zh al ah : ℝ} (hz : z ∈ Icc zl zh) (ha : a ∈ Icc al ah)
     (h0 : 0 ≤ zl) (h1 : zh < 1) (ha0 : 0 ≤ al) :
     lineTail₃ z a ∈ Icc (lineTail₃ zl al) (lineTail₃ zh ah) := by
@@ -434,6 +133,7 @@ private theorem lineTail₃_mem {z a zl zh al ah : ℝ} (hz : z ∈ Icc zl zh) (
   exact ⟨key h0 hz.1 (hz.2.trans_lt h1) ha0 ha.1,
     key (h0.trans hz.1) hz.2 h1 (ha0.trans ha.1) ha.2⟩
 
+/-- Bounds of `negTail u a` from bounds of `0 ≤ u ≤ 1` and of `0 ≤ a`. -/
 private theorem negTail_mem {u a ul uh al ah : ℝ} (hu : u ∈ Icc ul uh) (ha : a ∈ Icc al ah)
     (h0 : 0 ≤ ul) (h1 : uh ≤ 1) (ha0 : 0 ≤ al) :
     negTail u a ∈ Icc
@@ -452,6 +152,7 @@ private theorem negTail_mem {u a ul uh al ah : ℝ} (hu : u ∈ Icc ul uh) (ha :
   unfold negTail
   constructor <;> gcongr
 
+/-- Bounds of the `n`-th term of `A_4` from bounds of `e^{-2π(n+1)}`. -/
 private theorem termFour_mem (n : ℕ) {zl zh l h : ℝ}
     (hz : nomeFour ^ (n + 1) ∈ Icc zl zh) (h0 : 0 ≤ zl) (h1 : zh < 1)
     (hl : l ≤ 3.14159265358979 / (2 * ((n : ℝ) + 1) ^ 3) *
@@ -478,6 +179,7 @@ private theorem termFour_mem (n : ℕ) {zl zh l h : ℝ}
   · exact (mul_le_mul (div_le_div_of_nonneg_right p.2 (by positivity)) hm.2 (m0.trans hm.1)
       (div_nonneg (by norm_num) (by positivity))).trans hh
 
+/-- The terms of the exponential part of `A_4` are nonnegative. -/
 private theorem termFour_nonneg (n : ℕ) : 0 ≤ termFour n := by
   have h1 : nomeFour < 1 := nomeFour_mem.2.trans_lt (by norm_num)
   have h0 : 0 < nomeFour := Real.exp_pos _
@@ -732,14 +434,11 @@ theorem abs_latticeConst_six_sub_lt :
 
 /-! ## The constant of the hexagonal arrangement -/
 
-private theorem hexSide_pos : 0 < hexSide := by unfold hexSide; positivity
-
+/-- `d₃³ ≥ 0.675`. -/
 private theorem le_hexSide_pow : (0.675 : ℝ) ≤ hexSide ^ 3 := by
   have h4 : hexSide ^ 4 = 16 / 27 := by
-    have h : ((27 : ℝ) ^ (1 / 4 : ℝ)) ^ 4 = 27 := by
-      rw [← Real.rpow_mul_natCast (by norm_num)]
-      norm_num
-    rw [hexSide, div_pow, h]
+    rw [show hexSide ^ 4 = (hexSide ^ 2) ^ 2 by ring, hexSide_sq, div_pow, mul_pow,
+      Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
     norm_num
   refine (pow_le_pow_iff_left₀ (by norm_num) (pow_nonneg hexSide_pos.le 3)
     (by norm_num : 4 ≠ 0)).1 ?_
@@ -749,6 +448,7 @@ private theorem le_hexSide_pow : (0.675 : ℝ) ≤ hexSide ^ 3 := by
 /-- The terms of the sum, with `(m, n)` the coordinates of a point of the lattice `R`. -/
 private def hexTerm (p : ℤ × ℤ) : ℝ := invCube |3 * (p.1 : ℝ) / 2 - 1| (√3 * (p.2 + p.1 / 2))
 
+/-- The distance from `d₃` to the point of `R` with coordinates `(m, n)`. -/
 private theorem norm_hex_sub (m n : ℤ) :
     ‖(m : ℂ) * (√3 * hexSide * exp (π / 6 * I)) +
         n * (exp (π / 3 * I) * (√3 * hexSide * exp (π / 6 * I))) - hexSide‖ =
@@ -771,7 +471,8 @@ private theorem norm_hex_sub (m n : ℤ) :
   rw [e, norm_mul, Complex.norm_real, Real.norm_of_nonneg hexSide_pos.le,
     Complex.norm_add_mul_I, sq_abs]
 
-/-- The sum over the line number `m`. -/
+/-- The sum over the line number `m` is a sum over `√3 ℤ` if `m` is even and over
+`√3 (ℤ + 1/2)` if `m` is odd. -/
 private theorem tsum_hexLine (m : ℤ) :
     (Even m → ∑' n : ℤ, hexTerm (m, n) = ∑' k : ℤ, invCube |3 * (m : ℝ) / 2 - 1| (√3 * k)) ∧
       (Odd m → ∑' n : ℤ, hexTerm (m, n) =
@@ -794,6 +495,7 @@ private theorem tsum_hexLine (m : ℤ) :
     push_cast
     ring
 
+/-- The bound of the sum over the line number `m`, at distance `y` from the vertex. -/
 private theorem tsum_hexLine_le (m : ℤ) {y : ℝ} (hy : |3 * (m : ℝ) / 2 - 1| = y) (h0 : 0 < y) :
     ∑' n : ℤ, hexTerm (m, n) ≤ 1 / y ^ 3 + 2 / √3 / y ^ 2 := by
   rcases Int.even_or_odd m with h | h
@@ -845,6 +547,7 @@ private theorem tsum_far_le {f : ℕ → ℝ} {y₀ : ℝ} (h0 : 2 ≤ y₀) (hf
     add_zero] at h
   exact h.trans (sub_le_self _ (hB0 (hy n)))
 
+/-- The double sum for the hexagonal arrangement is at most `5.0625`. -/
 private theorem tsum_hexTerm_le (hs : Summable hexTerm) : ∑' p, hexTerm p ≤ 5.0625 := by
   set L : ℤ → ℝ := fun m ↦ ∑' n : ℤ, hexTerm (m, n) with hL
   have hLs : Summable L := hs.prod
@@ -897,24 +600,11 @@ theorem hexCubicConst_le : hexCubicConst ≤ 5 / 2 := by
   have hd : d ≠ 0 := mul_ne_zero (mul_ne_zero
     (ofReal_ne_zero.2 (Real.sqrt_pos.2 three_pos).ne') (ofReal_ne_zero.2 hs0.ne'))
     (Complex.exp_ne_zero _)
-  have hα : 0 < α.im := exp_pi_div_three_im
-  let e : ℤ × ℤ → lattice d α := fun p ↦ ⟨p.1 * d + p.2 * (α * d), p.1, p.2, rfl⟩
-  have he : Function.Bijective e := by
-    constructor
-    · intro a b hab
-      have h' : (a.1 : ℂ) + a.2 * α = b.1 + b.2 * α :=
-        mul_right_cancel₀ hd (by linear_combination congrArg Subtype.val hab)
-      have hi : (a.2 : ℝ) * α.im = b.2 * α.im := by simpa using congrArg Complex.im h'
-      have h2 : a.2 = b.2 := by exact_mod_cast mul_right_cancel₀ hα.ne' hi
-      rw [h2] at h'
-      exact Prod.ext (by exact_mod_cast add_right_cancel h') h2
-    · rintro ⟨z, m, n, rfl⟩
-      exact ⟨(m, n), rfl⟩
-  set E := Equiv.ofBijective e he
+  have hα : 0 < α.im := exp_pi_div_three_im_pos
+  set E := latticeEquiv d α hd hα
   have hterm (p : ℤ × ℤ) :
       1 / ‖(E p : ℂ) - hexSide‖ ^ 3 = (hexSide ^ 3)⁻¹ * hexTerm p := by
-    change 1 / ‖(p.1 : ℂ) * d + p.2 * (α * d) - hexSide‖ ^ 3 = _
-    rw [hd', norm_hex_sub, mul_pow, hexTerm, invCube]
+    rw [coe_latticeEquiv, hd', norm_hex_sub, mul_pow, hexTerm, invCube]
     ring
   have hsum : Summable hexTerm := by
     have h := E.summable_iff.2 (summable_inv_norm_sub_pow hd hα hexSide (s := 3) (by norm_num))

@@ -11,8 +11,11 @@ public import Mathlib
 # Sums over a horizontal line of a lattice
 
 Closed forms of `∑_n ((x + n)² + y²)^{-2}` and `∑_n ((x + n)² + y²)^{-3}`, `n ∈ ℤ`, when
-`z = e^{2πi(x+iy)}` is real, from the partial fractions and the Lipschitz formula. See
-`blueprint/F_numerics.md`.
+`z = e^{2πi(x+iy)}` is real. With `τ = x + iy`, `u = 1/(τ + n)`, `v = 1/(τ̄ + n)`, the term is a
+power of `u v = (v - u)/(τ - τ̄)`, and expanding it gives a combination of `u^j`, `v^j` and `v - u`.
+The sums of `u²` and `u³` over `n` are given by the Lipschitz formula
+(`EisensteinSeries.qExpansion_identity`), the sum of `v - u` by the series of the cotangent, and the
+resulting series in `z` are summed in closed form. See `blueprint/F_numerics.md`.
 -/
 
 open Complex
@@ -24,10 +27,12 @@ namespace VoltageDrop
 
 variable {τ : ℂ}
 
+/-- `τ + n` does not vanish if `τ` is not real. -/
 private theorem add_intCast_ne_zero (hτ : τ.im ≠ 0) (n : ℤ) : τ + n ≠ 0 := by
   intro h
   exact hτ (by simpa using congrArg Complex.im h)
 
+/-- `∑_n (τ + n)^{-k}` converges for `k ≥ 2`. -/
 private theorem summable_inv_pow_add (τ : ℂ) {k : ℕ} (hk : 2 ≤ k) :
     Summable fun n : ℤ ↦ 1 / (τ + n) ^ k := by
   have h := EisensteinSeries.linear_right_summable τ 1 (k := k) (by exact_mod_cast hk)
@@ -84,6 +89,7 @@ section Real
 
 variable {x y z : ℝ}
 
+/-- A real `z = e^{2πi(x+iy)}` with `y > 0` has modulus smaller than `1`. -/
 private theorem norm_lt_one_of_exp (hy : 0 < y) (h : cexp (2 * π * I * (x + y * I)) = z) :
     ‖z‖ < 1 := by
   rw [← Complex.norm_real, ← h, Complex.norm_exp, Real.exp_lt_one_iff]
@@ -143,6 +149,7 @@ private theorem line_sums (hy : 0 < y) (h : cexp (2 * π * I * (x + y * I)) = z)
     rw [mul_pow, mul_pow, hI3]
     ring
 
+/-- The product of `1/a` and `1/b` is `(1/b - 1/a) / (a - b)`. -/
 private theorem partial_fractions {a b u v D : ℂ} (ha : a ≠ 0) (hb : b ≠ 0) (hD : D ≠ 0)
     (hab : a - b = D) (hu : u = 1 / a) (hv : v = 1 / b) :
     u * v = (v - u) / D := by
@@ -150,10 +157,7 @@ private theorem partial_fractions {a b u v D : ℂ} (ha : a ≠ 0) (hb : b ≠ 0
   rw [eq_div_iff hD, ← hab]
   field_simp
 
-private theorem conj_sum {f : ℤ → ℂ} {s : ℂ} (h : HasSum f s) :
-    HasSum (fun n ↦ conj (f n)) (conj s) :=
-  Complex.hasSum_conj'.2 h
-
+/-- `((x + n)² + y²)^{-1} = u v`. -/
 private theorem ofReal_line (x y : ℝ) (n : ℤ) :
     ((1 / ((x + n) ^ 2 + y ^ 2) : ℝ) : ℂ) =
       1 / (((x + y * I : ℂ)) + n) * (1 / (conj (x + y * I : ℂ) + n)) := by
@@ -173,7 +177,7 @@ theorem hasSum_line_two (hy : 0 < y) (h : cexp (2 * π * I * (x + y * I)) = z) :
   have hD : τ - conj τ = 2 * y * I := by rw [sub_conj, hτim]; push_cast; ring
   have hD0 : (2 * y * I : ℂ) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 hy.ne')) I_ne_zero
-  have hsum := ((h2.add (conj_sum h2)).div_const ((2 * y * I) ^ 2)).sub
+  have hsum := ((h2.add (Complex.hasSum_conj'.2 h2)).div_const ((2 * y * I) ^ 2)).sub
     (h1.mul_left (2 / (2 * y * I) ^ 3))
   rw [← Complex.hasSum_ofReal]
   have hfun (n : ℤ) : (((1 / ((x + n) ^ 2 + y ^ 2) ^ 2 : ℝ)) : ℂ) =
@@ -221,8 +225,8 @@ theorem hasSum_line_three (hy : 0 < y) (h : cexp (2 * π * I * (x + y * I)) = z)
   have hD : τ - conj τ = 2 * y * I := by rw [sub_conj, hτim]; push_cast; ring
   have hD0 : (2 * y * I : ℂ) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 hy.ne')) I_ne_zero
-  have hsum := ((((conj_sum h3).sub h3).div_const ((2 * y * I) ^ 3)).sub
-    ((h2.add (conj_sum h2)).mul_left (3 / (2 * y * I) ^ 4))).add
+  have hsum := ((((Complex.hasSum_conj'.2 h3).sub h3).div_const ((2 * y * I) ^ 3)).sub
+    ((h2.add (Complex.hasSum_conj'.2 h2)).mul_left (3 / (2 * y * I) ^ 4))).add
       (h1.mul_left (6 / (2 * y * I) ^ 5))
   rw [← Complex.hasSum_ofReal]
   have hfun (n : ℤ) : (((1 / ((x + n) ^ 2 + y ^ 2) ^ 3 : ℝ)) : ℂ) =

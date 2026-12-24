@@ -10,8 +10,8 @@ Statement-level definitions: `VoltageDrop/Defs.lean` (imports only Mathlib). The
 | `C_dirichlet.md` | `Dirichlet/{Region,Maximum,Existence,Boundary}` | the problem (2.1): existence, uniqueness, maximum principle, scaling law, regularity at the pads | A (last lemma only) |
 | `D_location.md` | `Location/{Derivative,Tile,Square,Triangle,Center}` | Section 6 | A, C |
 | `E_values.md` | `Values/{Product,HalfPeriod,Gamma}` | the values quoted from Abramowitz–Stegun, (4.32), (4.34)–(4.36) | A, B |
-| `F_numerics.md` | `Numerics/{Constants,LatticeSums}` | decimals of (4.22), (4.23), (4.32), (4.34), (3.3) | E; A |
-| `G_theorems.md` | `Bounds`, `Density`, `Main` | Theorems 1, 2, (3.1), (3.2), areal densities, comparison | all |
+| `F_numerics.md` | `Numerics/{ArcConst,Constants}`; `Numerics/{Lines,LineSeries,ZetaBounds,HexLines,LatticeSums}` | decimals of (4.22), (4.23), (4.32), (4.34), (3.3) | E; A |
+| `G_theorems.md` | `Bounds`, `Comparison`, `Density`, `Main` | Theorems 1, 2, (3.1), (3.2), areal densities, comparison | all |
 | `H_hexagon.md` | `Hexagon/{Lattice,Drop}` | Section 5, (3.3) | A–C, E, G (`Bounds`) |
 
 **Results of the literature.** None is a hypothesis. Proved here: the quasi-periodicity of `σ` and Legendre's identity (Hille; both are in Tau Ceti), the values of `σ` at the centres (Abramowitz–Stegun). The theorem of Lin and Wang on the critical points of the Green function of a torus, used by the paper in Section 6, is not needed.

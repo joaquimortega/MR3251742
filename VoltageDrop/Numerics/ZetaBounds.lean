@@ -10,8 +10,8 @@ public import Mathlib
 /-!
 # Bounds for `ζ(3)` and `ζ(5)`
 
-A partial sum and telescoping bounds for the tail, at the midpoints `N + 1/2`. See
-`blueprint/F_numerics.md`.
+The sum of the first `25` terms, and bounds of the tail by telescoping series: rational functions of
+`x = n + 1/2` whose differences bound the terms. See `blueprint/F_numerics.md`.
 -/
 
 open Filter Topology
@@ -47,19 +47,25 @@ private theorem tsum_mem_of_telescope {f G H : ℕ → ℝ} (hf : Summable f) (h
     rw [htel]
     exact sub_le_self _ (hH0 _)
 
+/-- `a / (n + 1/2)^k` tends to `0`. -/
 private theorem tendsto_inv_half (k : ℕ) (hk : k ≠ 0) (a : ℝ) :
     Tendsto (fun n : ℕ ↦ a / ((n : ℝ) + 1 / 2) ^ k) atTop (𝓝 0) := by
   refine Tendsto.div_atTop tendsto_const_nhds ((tendsto_pow_atTop hk).comp ?_)
   exact tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
 
+/-- The telescoping lower bound of the tail of `ζ(3)`, at `x = N + 1/2`. -/
 private def lower₃ (x : ℝ) : ℝ := 1 / 2 / x ^ 2 - 1 / 8 / x ^ 4
 
+/-- The telescoping upper bound of the tail of `ζ(3)`, at `x = N + 1/2`. -/
 private def upper₃ (x : ℝ) : ℝ := 1 / 2 / x ^ 2 - 1 / 8 / x ^ 4 + 7 / 96 / x ^ 6
 
+/-- The telescoping lower bound of the tail of `ζ(5)`, at `x = N + 1/2`. -/
 private def lower₅ (x : ℝ) : ℝ := 1 / 4 / x ^ 4 - 5 / 24 / x ^ 6
 
+/-- The telescoping upper bound of the tail of `ζ(5)`, at `x = N + 1/2`. -/
 private def upper₅ (x : ℝ) : ℝ := 1 / 4 / x ^ 4 - 5 / 24 / x ^ 6 + 49 / 192 / x ^ 8
 
+/-- The differences of `lower₃` are at most the terms of `ζ(3)`. -/
 private theorem lower₃_step {t : ℝ} (ht : 0 ≤ t) :
     lower₃ (t + 1 / 2) - lower₃ (t + 1 + 1 / 2) ≤ 1 / (t + 1) ^ 3 := by
   have e : 1 / (t + 1) ^ 3 - (lower₃ (t + 1 / 2) - lower₃ (t + 1 + 1 / 2)) =
@@ -75,6 +81,7 @@ private theorem lower₃_step {t : ℝ} (ht : 0 ≤ t) :
   rw [← sub_nonneg, e]
   positivity
 
+/-- The differences of `upper₃` are at least the terms of `ζ(3)`. -/
 private theorem upper₃_step {t : ℝ} (ht : 0 ≤ t) :
     1 / (t + 1) ^ 3 ≤ upper₃ (t + 1 / 2) - upper₃ (t + 1 + 1 / 2) := by
   have e : upper₃ (t + 1 / 2) - upper₃ (t + 1 + 1 / 2) - 1 / (t + 1) ^ 3 =
@@ -91,6 +98,7 @@ private theorem upper₃_step {t : ℝ} (ht : 0 ≤ t) :
   rw [← sub_nonneg, e]
   positivity
 
+/-- The differences of `lower₅` are at most the terms of `ζ(5)`. -/
 private theorem lower₅_step {t : ℝ} (ht : 0 ≤ t) :
     lower₅ (t + 1 / 2) - lower₅ (t + 1 + 1 / 2) ≤ 1 / (t + 1) ^ 5 := by
   have e : 1 / (t + 1) ^ 5 - (lower₅ (t + 1 / 2) - lower₅ (t + 1 + 1 / 2)) =
@@ -107,6 +115,7 @@ private theorem lower₅_step {t : ℝ} (ht : 0 ≤ t) :
   rw [← sub_nonneg, e]
   positivity
 
+/-- The differences of `upper₅` are at least the terms of `ζ(5)`. -/
 private theorem upper₅_step {t : ℝ} (ht : 0 ≤ t) :
     1 / (t + 1) ^ 5 ≤ upper₅ (t + 1 / 2) - upper₅ (t + 1 + 1 / 2) := by
   have e : upper₅ (t + 1 / 2) - upper₅ (t + 1 + 1 / 2) - 1 / (t + 1) ^ 5 =
@@ -124,7 +133,8 @@ private theorem upper₅_step {t : ℝ} (ht : 0 ≤ t) :
   rw [← sub_nonneg, e]
   positivity
 
-private theorem summable_one_div_add_one_pow {k : ℕ} (hk : 1 < k) :
+/-- `∑ (n + 1)^{-k}` converges for `k > 1`. -/
+theorem summable_one_div_add_one_pow {k : ℕ} (hk : 1 < k) :
     Summable fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ k := by
   have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 hk)
   simpa using h

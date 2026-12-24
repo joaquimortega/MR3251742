@@ -11,7 +11,10 @@ public import Mathlib
 # Bounds for the sums of inverse cubes of distances over a line
 
 The sum of the unimodal function `t ↦ (y² + t²)^{-3/2}` over an arithmetic progression of step
-`√3` is at most some explicit terms plus an integral. See `blueprint/F_numerics.md`.
+`√3` is at most some explicit terms plus an integral, computed with the primitive
+`t / (y² √(y² + t²))`. There is a general bound (`tsum_line_le`) and a sharper one for each of the
+two nearest lines of the hexagonal arrangement, at distances `1` and `1/2` (`tsum_line_one`,
+`tsum_line_oneHalf`). See `blueprint/F_numerics.md`.
 -/
 
 open Filter Topology Set
@@ -24,13 +27,16 @@ namespace VoltageDrop
 def invCube (y t : ℝ) : ℝ := 1 / √(y ^ 2 + t ^ 2) ^ 3
 
 /-- The primitive `t / (y² √(y² + t²))` of `invCube y`. -/
-def invCubePrim (y t : ℝ) : ℝ := t / (y ^ 2 * √(y ^ 2 + t ^ 2))
+private def invCubePrim (y t : ℝ) : ℝ := t / (y ^ 2 * √(y ^ 2 + t ^ 2))
 
+/-- `invCube` is nonnegative. -/
 private theorem invCube_nonneg (y t : ℝ) : 0 ≤ invCube y t := by unfold invCube; positivity
 
+/-- `invCube y` is even. -/
 private theorem invCube_neg (y t : ℝ) : invCube y (-t) = invCube y t := by
   rw [invCube, neg_sq, invCube]
 
+/-- `invCubePrim y` is a primitive of `invCube y`. -/
 private theorem hasDerivAt_invCubePrim {y : ℝ} (hy : y ≠ 0) (t : ℝ) :
     HasDerivAt (invCubePrim y) (invCube y t) t := by
   have h0 : 0 < y ^ 2 + t ^ 2 := by positivity
@@ -46,6 +52,7 @@ private theorem hasDerivAt_invCubePrim {y : ℝ} (hy : y ≠ 0) (t : ℝ) :
   rw [hsq]
   ring
 
+/-- The primitive is at most `1/y²`. -/
 private theorem invCubePrim_le {y : ℝ} (hy : y ≠ 0) (t : ℝ) : invCubePrim y t ≤ 1 / y ^ 2 := by
   have h0 : 0 < y ^ 2 + t ^ 2 := by positivity
   have := Real.sqrt_pos.2 h0
@@ -90,11 +97,13 @@ private theorem tail_le {y a : ℝ} (hy : y ≠ 0) (ha : 0 ≤ a) :
   exact ⟨summable_of_sum_range_le (fun k ↦ invCube_nonneg _ _) hb,
     Real.tsum_le_of_sum_range_le (fun k ↦ invCube_nonneg _ _) hb⟩
 
+/-- The sum of `invCube y` over a half line converges. -/
 private theorem summable_half {y a : ℝ} (hy : y ≠ 0) (ha : 0 ≤ a) :
     Summable fun k : ℕ ↦ invCube y (a + √3 * k) := by
   refine (summable_nat_add_iff 1).1 ?_
   simpa only [Nat.cast_add_one] using (tail_le hy ha).1
 
+/-- The sum over a half line is at most the first term plus the bound of the tail. -/
 private theorem tsum_half_le {y a : ℝ} (hy : y ≠ 0) (ha : 0 ≤ a) :
     ∑' k : ℕ, invCube y (a + √3 * k) ≤
       invCube y a + (1 / y ^ 2 - invCubePrim y a) / √3 := by
@@ -106,18 +115,18 @@ private theorem tsum_half_le {y a : ℝ} (hy : y ≠ 0) (ha : 0 ≤ a) :
 private theorem tsum_line_zero {y : ℝ} (hy : y ≠ 0) :
     ∑' k : ℤ, invCube y (√3 * k) =
       invCube y 0 + 2 * ∑' k : ℕ, invCube y (√3 + √3 * k) := by
-  have h := (summable_half hy (Real.sqrt_nonneg 3))
-  have h1 : HasSum (fun n : ℕ ↦ invCube y (√3 * ((n : ℤ) + 1 : ℤ)))
-      (∑' k : ℕ, invCube y (√3 + √3 * k)) :=
-    h.hasSum.congr_fun fun n ↦ by push_cast; rw [mul_add, mul_one, add_comm]
-  have h2 : HasSum (fun n : ℕ ↦ invCube y (√3 * (-((n : ℤ) + 1) : ℤ)))
-      (∑' k : ℕ, invCube y (√3 + √3 * k)) :=
-    h1.congr_fun fun n ↦ by rw [Int.cast_neg, mul_neg, invCube_neg]
-  have h0 := HasSum.zero_add (f := fun n : ℕ ↦ invCube y (√3 * (n : ℤ)))
-    (h1.congr_fun fun n ↦ by push_cast; rfl)
-  rw [(HasSum.of_nat_of_neg_add_one (f := fun k : ℤ ↦ invCube y (√3 * k)) h0 h2).tsum_eq,
-    Nat.cast_zero, Int.cast_zero, mul_zero]
-  ring
+  have h := summable_half hy (Real.sqrt_nonneg 3)
+  set f : ℤ → ℝ := fun k ↦ invCube y (√3 * k)
+  have he (k : ℤ) : f (-k) = f k := by simp only [f, Int.cast_neg, mul_neg, invCube_neg]
+  have h1 (n : ℕ) : invCube y (√3 + √3 * n) = f (n + 1 : ℕ) := by
+    simp only [f]
+    push_cast
+    rw [mul_add, mul_one, add_comm]
+  have hp : Summable fun n : ℕ ↦ f n := (summable_nat_add_iff 1).1 (h.congr h1)
+  have hf : Summable f := hp.of_nat_of_neg (hp.congr fun n ↦ (he n).symm)
+  rw [tsum_int_eq_zero_add_two_mul_tsum_pnat he hf,
+    tsum_pnat_eq_tsum_succ (f := fun n : ℕ ↦ f n), tsum_congr h1]
+  simp only [f, Int.cast_zero, mul_zero, nsmul_eq_mul, Nat.cast_ofNat]
 
 /-- The sum over a line with the foot of the perpendicular in the middle of two points. -/
 private theorem tsum_line_half {y : ℝ} (hy : y ≠ 0) :
@@ -216,9 +225,6 @@ theorem tsum_line_oneHalf : ∑' k : ℤ, invCube (1 / 2) (√3 * (k + 1 / 2)) �
     linarith
   have ha : (0 : ℝ) ≤ √3 / 2 := by positivity
   have hy : (1 / 2 : ℝ) ≠ 0 := by norm_num
-  have h := (tail_le hy (a := √3 / 2 + √3) (by positivity)).2
-  rw [hP] at h
-  have := summable_half hy (a := √3 / 2 + √3) (by positivity)
   have ht := tsum_half_le hy (a := √3 / 2 + √3) (by positivity)
   rw [hP] at ht
   have e : ∑' k : ℕ, invCube (1 / 2) (√3 / 2 + √3 * k) =

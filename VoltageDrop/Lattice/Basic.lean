@@ -163,11 +163,45 @@ theorem exp_pi_div_three_mul_I : exp (π / 3 * I) = 1 / 2 + √3 / 2 * I := by
   push_cast
   ring
 
+/-- `Im α = √3 / 2`. -/
+theorem im_exp_pi_div_three : (exp (π / 3 * I)).im = √3 / 2 := by
+  rw [exp_pi_div_three_mul_I]
+  simp
+
 /-- `d₂² = 2 / √3`. -/
-private theorem triSide_sq : triSide ^ 2 = 2 / √3 := by
+theorem triSide_sq : triSide ^ 2 = 2 / √3 := by
   rw [triSide, div_pow, Real.sq_sqrt (by norm_num), ← Real.rpow_mul_natCast (by norm_num),
     Real.sqrt_eq_rpow]
   norm_num
+
+/-- `d₃` is positive. -/
+theorem hexSide_pos : 0 < hexSide := by unfold hexSide; positivity
+
+/-- `d₃ = √(2/3) d₂`. -/
+theorem hexSide_eq : hexSide = √(2 / 3) * triSide := by
+  have h27 : (27 : ℝ) ^ (1 / 4 : ℝ) = √3 * 3 ^ (1 / 4 : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num),
+      show (27 : ℝ) = 3 ^ (3 : ℕ) by norm_num, ← Real.rpow_natCast_mul (by norm_num)]
+    norm_num
+  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have : (0 : ℝ) < 3 ^ (1 / 4 : ℝ) := by positivity
+  rw [hexSide, triSide, h27, Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 2)]
+  field_simp
+  rw [sq, h2]
+
+/-- `d₃² = 4 / (3√3)`. -/
+theorem hexSide_sq : hexSide ^ 2 = 4 / (3 * √3) := by
+  rw [hexSide_eq, mul_pow, Real.sq_sqrt (by norm_num), triSide_sq]
+  field_simp
+  ring
+
+/-- `d₃ < 1`. -/
+theorem hexSide_lt_one : hexSide < 1 := by
+  have h3 : (3 / 2 : ℝ) ≤ √3 := by rw [Real.le_sqrt] <;> norm_num
+  have h : hexSide ^ 2 < 1 ^ 2 := by
+    rw [hexSide_sq, div_lt_iff₀ (by positivity)]
+    linarith
+  exact lt_of_pow_lt_pow_left₀ 2 zero_le_one h
 
 /-- The exponent `q` is at least `4`. -/
 theorem IsParam.four_le (h : IsParam q d α) : 4 ≤ q := by
