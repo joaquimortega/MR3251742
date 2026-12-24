@@ -1,4 +1,6 @@
-# F. `Numerics/{Constants, LatticeSums}`
+# F. `Numerics`
+
+Files: `Constants` (the constants and `|σ(b_t)|`), `ArcConst` (bounds of `arcConst`), `ZetaBounds` (`ζ(3)`, `ζ(5)`), `Lines` (sums over a line), `LineSeries` (from the lattice sums to sums over lines), `HexLines` (the lines for `hexCubicConst`), `LatticeSums` (`A_4`, `A_6`, `hexCubicConst`).
 
 ## `Constants`
 `C_M=(1/2π)log(2·arcConst 4)` (`potential_center_square` with `norm_sigma_center_square`, `|b|²/4=1/8`), `C_Y=-(1/6π)·(π/√3+3log d-log 16-3log arcConst 6)+1/(6√3)=(1/2π)(log(16^{1/3}·arcConst 6/triSide))`. True values: `0.15341889320533…`, `0.16654997506841…`, `0.11139107503025…`, `0.64283669010142…`; the margins are `1.6·10⁻¹³`, `8.2·10⁻¹⁴`, `2.4·10⁻¹³`, `7.2·10⁻¹⁴`; an error `δ` of `C_Y` gives `4.04δ` in the fourth. So aim at errors `≤10⁻¹⁴` for `C_M`, `C_Y`.

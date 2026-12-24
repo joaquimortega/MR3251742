@@ -2,7 +2,7 @@
 Paper: (4.4)–(4.26), Lemmas 1–3; Section 5 (expansion of `v_R` at `A`). `L` = `pair d α`; every fact about `σ`, `ζ` is transported with `coe_lattice_pair`, `sigma_coe_lattice`, `zeta_coe_lattice`.
 
 ## `Basic` (general lattice)
-- Entire, zeros, odd: `PeriodPair.differentiable_weierstrassSigma`, `weierstrassSigma_eq_zero_iff`. `sigma_neg` holds for all `d`, `α`: `l↦-l` permutes `Λ\{0}` and leaves the factors unchanged (compiled proof in `/data/lean/papers-lean/MR3251742/scratch/rv1/neg.lean`).
+- Entire, zeros, odd: `PeriodPair.differentiable_weierstrassSigma`, `weierstrassSigma_eq_zero_iff`. `sigma_neg` holds for all `d`, `α`: `l↦-l` permutes `Λ\{0}` and leaves the factors unchanged.
 - `exists_sigma_eq_mul`: `s = dslope σ 0`; `s(0)=σ'(0)=1` (`deriv_weierstrassSigma_zero`); `dslope` of an entire function is entire (`Differentiable`… `differentiableOn_dslope`).
 - `sigma_mul_lattice`: from the definition: the bijection `l ↦ cl` from `Λ\{0}` to `cΛ\{0}` leaves the factors unchanged (`Equiv.tprod_eq`).
 - (4.6): `weierstrassSigma_add_coe` with `(a,b)=(1,0)`, `(0,1)`, and `quasiPeriod l = 2ζ(l/2)` (`quasiPeriod_eq_two_mul_weierstrassZeta`).
@@ -20,7 +20,7 @@ Paper: (4.4)–(4.26), Lemmas 1–3; Section 5 (expansion of `v_R` at `A`). `L` 
 - `exists_abs_potential_le`: `K={z:|z|≤d, ∀λ |z-λ|≥ε}` is compact and `h` is continuous there. For `z` in the set take `λ` with `|z-λ|≤d` (`exists_norm_sub_le`); `h(z)=h(z-λ)`, `z-λ∈K`.
 
 ## `Local`
-- **(4.24)**: multiply the `q` products `σ(α^{-k}z)α^k=σ(z)`: `σ(z)^q=z^q∏'_λ∏_k(1-z/(α^kλ))exp(z/(α^kλ)+z²/(2α^{2k}λ²))` (`Multipliable.tprod_finsetProd`; the product converges by `PeriodPair.hasProdLocallyUniformlyOn_weierstrassFactor_two_div`), the exponentials cancel by (4.10), and `∏_{k<q}(1-w/α^k)=1-w^q` (`IsPrimitiveRoot.pow_sub_pow_eq_prod_sub_mul` or `X_pow_sub_one_eq_prod`).
+- **(4.24)** (as in the paper; the Lean proof reindexes the product by `λ↦α^kλ` instead of multiplying the values, see `Sigma/Local`): multiply the `q` products `σ(α^{-k}z)α^k=σ(z)`: `σ(z)^q=z^q∏'_λ∏_k(1-z/(α^kλ))exp(z/(α^kλ)+z²/(2α^{2k}λ²))` (`Multipliable.tprod_finsetProd`; the product converges by `PeriodPair.hasProdLocallyUniformlyOn_weierstrassFactor_two_div`), the exponentials cancel by (4.10), and `∏_{k<q}(1-w/α^k)=1-w^q` (`IsPrimitiveRoot.pow_sub_pow_eq_prod_sub_mul` or `X_pow_sub_one_eq_prod`).
 - **(4.25)**: `log` of a convergent product with non-zero factors: `∑'|z^q/λ^q|<∞` (`summable_inv_norm_sub_pow`, `q>2`), so `∑' log|1-w_λ|` converges absolutely and `exp` of it is the product of the moduli (`Real.rexp_tsum_eq_tprod`-type lemma; `Multipliable.norm_tprod`).
 - **(4.26)**: `|log|1-w||=|Re log(1-w)|≤|log(1-w)|`; the bound `Complex.norm_log_one_add_sub_self_le` is not enough. Use one more term as the paper: `|w|(1+|w|/2+(|w|²/3)/(1-|w|))≤|w|(1+|w|)` because `|w|/(3(1-|w|))≤1/2` for `|w|≤3/5`: `Complex.norm_log_sub_logTaylor_le` with `n=2`.
 - **Lemma 3**: `|λ|≥1` so `|w_λ|≤|z|^q≤3/5`; `|λ|^{-2q}≤|λ|^{-q}`. The case `z∈Λ`: then `z=0` because `|z|<1≤|λ|`; both logarithms are `log 0=0` in Lean and the inequality holds.

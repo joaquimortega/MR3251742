@@ -34,7 +34,7 @@ All the numbered results of the paper, with complete proofs: no `sorry`, no axio
 - The definitions are in [`VoltageDrop/Defs.lean`](VoltageDrop/Defs.lean) and use Mathlib only. `σ` and `ζ` are defined by the product (4.4) and the series (4.5).
 - `IsVoltage P ε u`: `u` is the bounded solution of (2.1) for the pads with centres in `P`. `maxDrop P ε` is the supremum of `-u`.
 - `IsParam q d α` is the choice of parameters (4.3): `(4, 1, i)` or `(6, √2/3^{1/4}, e^{πi/3})`.
-- **Order of the arrangements.** The error bounds of the paper give it only for `ε ≤ 0.467`; here it is proved for all `ε` for which the pads are disjoint, with slightly sharper estimates (NOTEBOOK 3).
+- **Order of the arrangements.** The error bounds of the paper give the order of the triangular and the square arrangements only for `ε ≤ 0.467`, and (3.3) has no explicit constant; here the order is proved for all `ε` for which the pads are disjoint, with sharper estimates (NOTEBOOK 3).
 - **Section 6, triangular lattice.** A direct proof for each `ε` replaces the first part of the argument, a continuation in `ε` of which the paper does not give some details (NOTEBOOK 7).
 - What is not formalized (the derivation of the model, measurements, some remarks) is listed in the NOTEBOOK.
 
@@ -51,7 +51,10 @@ All the numbered results of the paper, with complete proofs: no `sorry`, no axio
 
 ## Checks
 
-@CHECKS@
+- `lake build VoltageDrop`: no `sorry`, no warning with the Mathlib standard linter set. `#lint`: 0 errors in 536 declarations.
+- The 32 main theorems use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
+- `lake comparator` accepts the 32 theorems ([`comparator/last_run.log`](comparator/last_run.log)): their statements are those of [`VoltageDropChallenge.lean`](VoltageDropChallenge.lean), which imports only Mathlib, and the kernel accepts the proofs.
+- The definitions, the statements and the proof documents were reviewed by three independent agents before the implementation, and the final statements and texts by a fourth one ([`reviews/`](reviews)). The findings of the fourth one are corrected in the present texts.
 
 ## Building
 
