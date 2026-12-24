@@ -1,4 +1,4 @@
-# G. `Bounds`, `Density`, `Main`
+# G. `Bounds`, `Comparison`, `Density`, `Main`
 Paper: Theorems 1, 2, (3.1), (3.2), Sections 2, 3.
 
 ## `Bounds`
@@ -27,4 +27,4 @@ Corollaries. `wellPosed_*`: existence and `IsVoltage.eqOn`. `maxDrop_scale`: `Is
 
 ## Implementation notes
 - `Density` imports `VoltageDrop.Lattice.Pair` (to use `PeriodPair.covolume_lattice` and the discreteness of the lattice).
-- `Main`: the errors in the three comparisons are bounded by private lemmas, one for each comparison, with the constants `2π (C_Y - C_M) ≥ 6.28 · 0.0131`, `2π (C_Y - C_H) ≥ 6.28 · 0.055`, `2π (C_M - C_H) ≥ 6.28 · 0.042`.
+- `Comparison`: the errors in the three comparisons are bounded by lemmas, one for each comparison, with the constants `2π (C_Y - C_M) ≥ 6.28 · 0.0131`, `2π (C_Y - C_H) ≥ 6.28 · 0.055`, `2π (C_M - C_H) ≥ 6.28 · 0.042`.
