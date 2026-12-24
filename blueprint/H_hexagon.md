@@ -23,4 +23,4 @@ The paper has `O(ε³)` without a value of the constant; the explicit constant m
 ## Implementation notes
 - `Δv = 1` at the points of `R` is obtained by continuity of `Δv` from the points near them, which are not in `BR`, instead of computing the Laplacian of the formula valid near `0` and translating it; the smoothness is proved as written.
 - In the boundedness, the distance to `R` is bounded by `√2 d₂ = √3 d₃`.
-- Some facts on the lattices (`sqrt_three_mul_beta`, `hexSide_eq`, `triSide_sq`, `hexSide_sq`, `norm_center_eq`, …) are public lemmas of `Hexagon/Lattice`.
+- Some facts on the lattices (`sqrt_three_mul_exp_pi_div_six`, `hexSide_eq`, `triSide_sq`, `hexSide_sq`, `norm_center_eq`, …) are public lemmas of `Hexagon/Lattice`.

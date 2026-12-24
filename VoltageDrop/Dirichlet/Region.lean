@@ -139,6 +139,16 @@ theorem mem_region_isometry_iff (T : ℂ ≃ₗᵢ[ℝ] ℂ) (c : ℂ) (hT : ∀
     have := h (T.symm (b - c)) ((hT _).1 (hb'.symm ▸ hb))
     rwa [← key, hb'] at this
 
+/-- A point is between the pads of the rescaled arrangement exactly when the point divided by the
+factor is between the original pads. -/
+theorem mem_region_image_mul_iff {P : Set ℂ} {r : ℝ} (hr : 0 < r) {w : ℂ} :
+    w ∈ region ((fun z ↦ r * z) '' P) (r * ε) ↔ w / r ∈ region P ε := by
+  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  simp only [mem_region_iff, forall_mem_image]
+  refine forall₂_congr fun a _ ↦ ?_
+  have h : w - r * a = r * (w / r - a) := by field_simp
+  rw [h, norm_mul, norm_real, Real.norm_of_nonneg hr.le, mul_lt_mul_iff_right₀ hr]
+
 /-- The two lattices are locally finite. -/
 theorem IsParam.locFinite {q : ℕ} {d : ℝ} {α : ℂ} (h : IsParam q d α) :
     LocFinite (lattice d α) :=

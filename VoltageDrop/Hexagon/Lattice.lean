@@ -64,15 +64,9 @@ theorem norm_sqrt_two_mul_exp : ‖(√2 : ℂ) * exp (π / 6 * I)‖ = √2 := 
 theorem sqrt_two_mul_exp_ne_zero : (√2 : ℂ) * exp (π / 6 * I) ≠ 0 :=
   mul_ne_zero (by simp) (exp_ne_zero _)
 
-/-- `α = e^{πi/3}` in Cartesian form. -/
-private lemma alpha_eq : exp (π / 3 * I) = 1 / 2 + (√3 / 2 : ℝ) * I := by
-  have h : (π / 3 : ℂ) = ((π / 3 : ℝ) : ℂ) := by push_cast; ring
-  rw [h, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
-  push_cast; ring
-
 /-- `Im α = √3 / 2`. -/
 theorem im_exp_pi_div_three : (exp (π / 3 * I)).im = √3 / 2 := by
-  rw [alpha_eq]
+  rw [exp_pi_div_three_mul_I]
   simp
 
 /-- `√3 β = 1 + α`. -/
@@ -80,7 +74,7 @@ theorem sqrt_three_mul_exp_pi_div_six : (√3 : ℂ) * exp (π / 6 * I) = 1 + ex
   have h : (π / 6 : ℂ) = ((π / 6 : ℝ) : ℂ) := by push_cast; ring
   have h3 : (√3 : ℂ) * √3 = 3 := by
     rw [← ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-  rw [alpha_eq, h, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_six,
+  rw [exp_pi_div_three_mul_I, h, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_six,
     Real.sin_pi_div_six]
   push_cast
   linear_combination (1 / 2 : ℂ) * h3
@@ -89,15 +83,14 @@ theorem sqrt_three_mul_exp_pi_div_six : (√3 : ℂ) * exp (π / 6 * I) = 1 + ex
 theorem exp_pi_div_three_sq : exp (π / 3 * I) ^ 2 = exp (π / 3 * I) - 1 := by
   have h3 : (√3 : ℂ) * √3 = 3 := by
     rw [← ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-  rw [alpha_eq]
-  push_cast
+  rw [exp_pi_div_three_mul_I]
   linear_combination (I ^ 2 / 4) * h3 + (3 / 4 : ℂ) * I_sq
 
 /-- The coordinates in the basis `1`, `α` are unique. -/
 private lemma int_coord {a b c e : ℤ}
     (h : (a : ℂ) + b * exp (π / 3 * I) = c + e * exp (π / 3 * I)) : a = c ∧ b = e := by
   have hb : b = e := by
-    rw [alpha_eq] at h
+    rw [exp_pi_div_three_mul_I] at h
     simpa using congrArg Complex.im h
   subst hb
   exact ⟨by exact_mod_cast add_right_cancel h, rfl⟩
@@ -333,11 +326,6 @@ theorem zero_mem_region_hexagonalVertices {ε : ℝ} (hε : ε < hexSide) :
   rw [sub_zero] at h
   rw [zero_sub, norm_neg]
   exact hε.trans_le h
-
-/-- The lattice (4.2) is closed. -/
-theorem isClosed_lattice {d α : ℂ} (hd : d ≠ 0) (hα : 0 < α.im) : IsClosed (lattice d α) := by
-  rw [← coe_lattice_pair hd hα]
-  exact (pair d α hd hα).isClosed_lattice
 
 /-- In the closed triangle with vertices at three neighbouring points of the triangular lattice the
 only point congruent with `b` or `-b` is the centre `b`. -/

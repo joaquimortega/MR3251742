@@ -156,16 +156,6 @@ theorem IsVoltage.neg_le_maxDrop {P : Set ℂ} (hu : IsVoltage P ε u) (hP : Loc
   rw [hu'.eqOn hu hP hne hε (subset_closure hz)]
   exact (neg_le_abs _).trans (hC z hz)
 
-/-- A point is between the pads of the rescaled arrangement exactly when the point divided by the
-factor is between the original pads. -/
-theorem mem_region_image_mul_iff {P : Set ℂ} {r : ℝ} (hr : 0 < r) {w : ℂ} :
-    w ∈ region ((fun z ↦ r * z) '' P) (r * ε) ↔ w / r ∈ region P ε := by
-  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-  simp only [mem_region_iff, forall_mem_image]
-  refine forall₂_congr fun a _ ↦ ?_
-  have h : w - r * a = r * (w / r - a) := by field_simp
-  rw [h, norm_mul, norm_real, Real.norm_of_nonneg hr.le, mul_lt_mul_iff_right₀ hr]
-
 /-- Scaling of the maximum voltage drop: the factor `r` for the lengths gives the factor `r²`. -/
 theorem maxDrop_image_mul (P : Set ℂ) (ε : ℝ) {r : ℝ} (hr : 0 < r) :
     maxDrop ((fun z ↦ r * z) '' P) (r * ε) = r ^ 2 * maxDrop P ε := by

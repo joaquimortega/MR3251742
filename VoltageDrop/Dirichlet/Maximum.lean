@@ -205,14 +205,8 @@ theorem IsVoltage.scale (hu : IsVoltage P ε u) {r : ℝ} (hr : 0 < r) :
     IsVoltage ((fun z ↦ r * z) '' P) (r * ε) fun w ↦ r ^ 2 * u (w / r) := by
   have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   set e : ℂ ≃ₜ ℂ := Homeomorph.mulRight₀ (r : ℂ)⁻¹ (inv_ne_zero hr')
-  have hmem : ∀ w, e w ∈ region P ε ↔ w ∈ region ((fun z ↦ r * z) '' P) (r * ε) := by
-    intro w
-    simp only [mem_region_iff, forall_mem_image]
-    refine forall₂_congr fun a _ ↦ ?_
-    have h : w - r * a = r * (e w - a) := by
-      simp [e]; field_simp
-    rw [h, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le,
-      mul_lt_mul_iff_right₀ hr]
+  have hmem : ∀ w, e w ∈ region P ε ↔ w ∈ region ((fun z ↦ r * z) '' P) (r * ε) :=
+    fun w ↦ (mem_region_image_mul_iff hr).symm
   have hpre : e ⁻¹' region P ε = region ((fun z ↦ r * z) '' P) (r * ε) := Set.ext hmem
   have hcl : MapsTo e (closure (region ((fun z ↦ r * z) '' P) (r * ε)))
       (closure (region P ε)) := fun z hz ↦ by

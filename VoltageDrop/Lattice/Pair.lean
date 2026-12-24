@@ -50,6 +50,11 @@ theorem coe_lattice_pair (hd : d ≠ 0) (hα : 0 < α.im) :
   rw [SetLike.mem_coe, PeriodPair.mem_lattice]
   simp only [pair, lattice, Set.mem_ofPred_eq, eq_comm]
 
+/-- The lattice (4.2) is closed. -/
+theorem isClosed_lattice {d α : ℂ} (hd : d ≠ 0) (hα : 0 < α.im) : IsClosed (lattice d α) := by
+  rw [← coe_lattice_pair hd hα]
+  exact (pair d α hd hα).isClosed_lattice
+
 /-- The sums `∑ |λ - a|^{-s}`, `s > 2`, over a lattice converge. -/
 theorem summable_inv_norm_sub_pow (hd : d ≠ 0) (hα : 0 < α.im) (a : ℂ) {s : ℕ} (hs : 2 < s) :
     Summable fun l : lattice d α ↦ 1 / ‖(l : ℂ) - a‖ ^ s := by
