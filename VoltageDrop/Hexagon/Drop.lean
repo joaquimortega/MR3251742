@@ -8,11 +8,19 @@ module
 public import VoltageDrop.Hexagon.Lattice
 public import VoltageDrop.Bounds
 public import VoltageDrop.Values.Gamma
+import TauCeti.Analysis.Complex.Conformal.Laplacian
 
 /-!
 # The voltage drop at the centre of a hexagon
 
-Section 5 of the paper, with an explicit constant in the error term. See `blueprint/H_hexagon.md`.
+Section 5 of the paper. The function `v(z) = h(z √(3/2)) - h(z / (√2 β))`, where `h` is the function
+of Lemma 2 for the triangular lattice, has `Δv = 1` outside the vertices, is periodic with respect
+to `R` and hence bounded away from them. Its values on the circles around the vertices are given by
+Lemma 3 and by the expansion of `h` at the centre of a triangle, and the maximum principle compares
+it with the solution of (2.1).
+
+Deviation from the paper: the error term of (3.3) has an explicit constant. See
+`blueprint/H_hexagon.md`.
 -/
 
 open Complex Set Metric Filter Topology
@@ -24,54 +32,9 @@ namespace VoltageDrop
 
 variable {ε : ℝ} {u : ℂ → ℝ}
 
-/-- `|√2 β| = √2`. -/
-private lemma norm_kappa : ‖(√2 : ℂ) * exp (π / 6 * I)‖ = √2 := by
-  have h : (π / 6 : ℂ) = ((π / 6 : ℝ) : ℂ) := by push_cast; ring
-  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), h,
-    norm_exp_ofReal_mul_I, mul_one]
-
-/-- The Laplacian after a multiplication by a complex number `c ≠ 0`. -/
-private lemma laplacian_comp_mul {c : ℂ} (hc : c ≠ 0) (f : ℂ → ℝ) (z : ℂ) :
-    Δ (fun w ↦ f (c * w)) z = ‖c‖ ^ 2 * Δ f (c * z) := by
-  let L : ℂ ≃L[ℝ] ℂ :=
-    ((LinearEquiv.smulOfUnit (Units.mk0 c hc)).restrictScalars ℝ).toContinuousLinearEquiv
-  have hL : ∀ w, L w = c * w := fun w ↦ rfl
-  have key := L.iteratedFDerivWithin_comp_right (𝕜 := ℝ) f uniqueDiffOn_univ
-    (x := z) (mem_univ _) 2
-  simp only [preimage_univ, iteratedFDerivWithin_univ] at key
-  have hfun : (fun w ↦ f (c * w)) = f ∘ L := rfl
-  have hc' : c = c.re • (1 : ℂ) + c.im • I := by
-    apply Complex.ext <;> simp
-  have hcI : c * I = (-c.im) • (1 : ℂ) + c.re • I := by
-    apply Complex.ext <;> simp
-  have h1 : (fun i ↦ (L : ℂ →L[ℝ] ℂ) (![1, 1] i)) = ![c, c] := by
-    ext i; fin_cases i <;> simp [hL]
-  have h2 : (fun i ↦ (L : ℂ →L[ℝ] ℂ) (![I, I] i)) = ![c * I, c * I] := by
-    ext i; fin_cases i <;> simp [hL]
-  simp only [InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane, hfun, key,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, h1, h2, hL,
-    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  set D := fderiv ℝ (fderiv ℝ f) (c * z)
-  have e1 : D c c = D (c.re • 1 + c.im • I) (c.re • 1 + c.im • I) := by rw [← hc']
-  have e2 : D (c * I) (c * I) =
-      D ((-c.im) • 1 + c.re • I) ((-c.im) • 1 + c.re • I) := by rw [← hcI]
-  rw [e1, e2, Complex.sq_norm, Complex.normSq_apply]
-  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
-  ring
-
-/-- The triangular lattice is closed. -/
-private lemma isClosed_triangularLattice : IsClosed triangularLattice := by
-  have h := (IsParam.triangular.locFinite).isOpen_region 0
-  rw [← isOpen_compl_iff]
-  simpa [region, closedBall_zero, triangularLattice] using h
-
 /-- The lattice `BR` is closed. -/
-private lemma isClosed_blackRed : IsClosed (lattice hexSide (exp (π / 3 * I))) := by
-  have h : lattice hexSide (exp (π / 3 * I)) =
-      (fun w : ℂ ↦ (√(3 / 2) : ℝ) * w) ⁻¹' triangularLattice := by
-    ext w; exact mem_blackRed_iff
-  rw [h]
-  exact isClosed_triangularLattice.preimage (continuous_const_mul _)
+private lemma isClosed_blackRed : IsClosed (lattice hexSide (exp (π / 3 * I))) :=
+  isClosed_lattice (ofReal_ne_zero.2 hexSide_pos.ne') IsParam.triangular.im_pos
 
 /-- The points near a given point are not in `BR`, except possibly the point itself. -/
 private lemma eventually_notMem_blackRed (z : ℂ) :
@@ -100,25 +63,31 @@ private lemma contDiffAt_diff {z : ℂ} (hz : z ∉ lattice hexSide (exp (π / 3
     intro h
     rw [hc, inv_mul_eq_div] at h
     exact hz (redLattice_subset (mem_redLattice_iff.2 h))
-  have ha0 : a ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 (by norm_num)).ne'
-  have hc0 : c ≠ 0 := inv_ne_zero kappa_ne
   have hna : ‖a‖ ^ 2 = 3 / 2 := by
     rw [ha, norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (by norm_num)]
   have hnc : ‖c‖ ^ 2 = 1 / 2 := by
-    rw [hc, norm_inv, norm_kappa, inv_pow, Real.sq_sqrt (by norm_num), one_div]
-  have d1 : ContDiffAt ℝ 2 (fun w ↦ potential triangularLattice (a * w)) z :=
-    (IsParam.triangular.contDiffAt_potential h1).comp z (contDiffAt_const.mul contDiffAt_id)
-  have d2 : ContDiffAt ℝ 2 (fun w ↦ potential triangularLattice (c * w)) z :=
-    (IsParam.triangular.contDiffAt_potential h2).comp z (contDiffAt_const.mul contDiffAt_id)
+    rw [hc, norm_inv, norm_sqrt_two_mul_exp, inv_pow, Real.sq_sqrt (by norm_num), one_div]
+  have hscale : ∀ b : ℂ, b * z ∉ triangularLattice →
+      ContDiffAt ℝ 2 (fun w ↦ potential triangularLattice (b * w)) z ∧
+        Δ (fun w ↦ potential triangularLattice (b * w)) z = ‖b‖ ^ 2 := by
+    intro b hb
+    have hC := IsParam.triangular.contDiffAt_potential hb
+    refine ⟨hC.comp z (contDiffAt_const.mul contDiffAt_id), ?_⟩
+    have hderiv : deriv (fun w ↦ b * w) z = b := by simp
+    have h := TauCeti.laplacian_comp_eq_norm_deriv_sq_smul
+      (f := potential triangularLattice) (m := fun w ↦ b * w) (z := z) hC
+      (contDiffAt_const.mul contDiffAt_id)
+    have h1 : Δ (potential triangularLattice) (b * z) = 1 :=
+      IsParam.triangular.laplacian_potential hb
+    rw [hderiv, h1, smul_eq_mul, mul_one] at h
+    exact h
+  obtain ⟨d1, e1⟩ := hscale a h1
+  obtain ⟨d2, e2⟩ := hscale c h2
   refine ⟨d1.sub d2, ?_⟩
-  have e1 : Δ (potential triangularLattice) (a * z) = 1 :=
-    IsParam.triangular.laplacian_potential h1
-  have e2 : Δ (potential triangularLattice) (c * z) = 1 :=
-    IsParam.triangular.laplacian_potential h2
   rw [show (fun w ↦ potential triangularLattice (a * w) - potential triangularLattice (c * w)) =
       (fun w ↦ potential triangularLattice (a * w)) -
         fun w ↦ potential triangularLattice (c * w) from rfl,
-    d1.laplacian_sub d2, laplacian_comp_mul ha0, laplacian_comp_mul hc0, e1, e2, hna, hnc]
+    d1.laplacian_sub d2, e1, e2, hna, hnc]
   norm_num
 
 /-- The value of the difference of the two functions of Lemma 2 near the origin. -/
@@ -130,12 +99,12 @@ private lemma exists_smooth_near_zero :
   obtain ⟨s, hs, hs0, hσ⟩ := exists_sigma_eq_mul hd IsParam.triangular.im_pos
   set a : ℂ := ((√(3 / 2) : ℝ) : ℂ) with ha
   set c : ℂ := (√2 * exp (π / 6 * I))⁻¹ with hc
-  have ha0 : a ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 (by norm_num)).ne'
-  have hc0 : c ≠ 0 := inv_ne_zero kappa_ne
+  have ha0 : a ≠ 0 := ofReal_sqrt_three_halves_ne_zero
+  have hc0 : c ≠ 0 := inv_ne_zero sqrt_two_mul_exp_ne_zero
   have hna : ‖a‖ = √(3 / 2) := by
     rw [ha, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   have hnc : ‖c‖ = (√2)⁻¹ := by
-    rw [hc, norm_inv, norm_kappa]
+    rw [hc, norm_inv, norm_sqrt_two_mul_exp]
   have hlog : ∀ b : ℂ, ContDiffAt ℝ 2 (fun w ↦ Real.log ‖s (b * w)‖) 0 := by
     intro b
     have h : AnalyticAt ℂ (fun w ↦ s (b * w)) 0 :=
@@ -145,7 +114,7 @@ private lemma exists_smooth_near_zero :
     (Real.log 3 / 2 + Real.log ‖s (a * w)‖ - Real.log ‖s (c * w)‖), ?_, ?_, ?_⟩
   · exact ((contDiff_norm_sq ℝ).contDiffAt.div_const 4).sub
       (contDiffAt_const.mul ((contDiffAt_const.add (hlog a)).sub (hlog c)))
-  · simp [hs0]
+  · simp only [norm_zero, mul_zero, hs0, norm_one, Real.log_one]
     ring
   have hne : ∀ b : ℂ, ∀ᶠ w in 𝓝[≠] (0 : ℂ), s (b * w) ≠ 0 := by
     intro b
@@ -220,8 +189,8 @@ private lemma bounded_of_periodic {v : ℂ → ℝ} (hv : ∀ z ∉ hexagonalVer
   obtain ⟨C, hC⟩ := hKc.exists_bound_of_continuousOn hcont
   refine ⟨C, fun z hz ↦ ?_⟩
   set κ : ℂ := √2 * exp (π / 6 * I) with hκ
-  have hκ0 : κ ≠ 0 := kappa_ne
-  have hnorm : ‖κ‖ = √2 := norm_kappa
+  have hκ0 : κ ≠ 0 := sqrt_two_mul_exp_ne_zero
+  have hnorm : ‖κ‖ = √2 := norm_sqrt_two_mul_exp
   obtain ⟨l, hl, hle⟩ := IsParam.triangular.exists_norm_sub_le (z / κ)
   have hlR : κ * l ∈ redLattice := by
     rw [mem_redLattice_iff, ← hκ, mul_div_cancel_left₀ l hκ0]
@@ -313,17 +282,21 @@ theorem exists_hexagonal_function :
 /-- The problem (2.1) has a solution in the hexagonal arrangement. -/
 theorem exists_isVoltage_hexagonal (hε : 0 < ε) : ∃ u, IsVoltage hexagonalVertices ε u := by
   obtain ⟨v, hv, -, -, -, hb⟩ := exists_hexagonal_function
-  have hnot : ∀ z ∈ closure (region hexagonalVertices ε), z ∉ hexagonalVertices := by
-    intro z hz hmem
-    have h0 := le_norm_sub_of_mem_closure hz z hmem
-    rw [sub_self, norm_zero] at h0
-    exact absurd h0 (not_le.2 hε)
+  have hnot : ∀ z ∈ closure (region hexagonalVertices ε), z ∉ hexagonalVertices :=
+    fun _ hz ↦ notMem_of_mem_closure_region hε hz
   obtain ⟨C, hC⟩ := hb ε hε
   exact locFinite_hexagonalVertices.exists_isVoltage ⟨_, hexSide_mem_hexagonalVertices⟩ hε
     (v := v) (fun z hz ↦ (hv z (hnot z (subset_closure hz))).1.contDiffWithinAt)
     (fun z hz ↦ (hv z (hnot z (subset_closure hz))).2)
     (fun z hz ↦ (hv z (hnot z hz)).1.continuousAt.continuousWithinAt)
     ⟨C, fun z hz ↦ hC z (le_norm_sub_of_mem_closure hz)⟩
+
+/-- The disc of radius `ε / √2 < d₃ / (2√2)` lies well inside the disc on which the expansion at
+the centre of a triangle holds. -/
+private lemma norm_le_norm_center_div_two (hε' : ε < hexSide / 2) {ζ : ℂ} (hζ : ‖ζ‖ = ε / √2) :
+    ‖ζ‖ ≤ ‖center 6 triSide‖ / 2 := by
+  rw [hζ, norm_center_eq, div_right_comm]
+  gcongr
 
 /-- On the circle of radius `ε` around a vertex `a`, the second term of `v` is the function `h`
 at a distance `ε / √2` from the centre of a triangle. -/
@@ -337,7 +310,7 @@ private lemma exists_potential_div_eq (hε' : ε < hexSide / 2) {a z : ℂ}
   set ζ : ℂ := z - a with hζ
   change ‖ζ‖ = ε at hz
   have hε : 0 ≤ ε := hz ▸ norm_nonneg ζ
-  have hnorm : ‖κ‖ = √2 := norm_kappa
+  have hnorm : ‖κ‖ = √2 := norm_sqrt_two_mul_exp
   have hzz : z = a + ζ := by rw [hζ]; ring
   have hbn : ‖b‖ = hexSide / √2 := norm_center_eq
   have hsmall : ε / √2 < ‖b‖ / 2 := by
@@ -461,24 +434,11 @@ theorem IsVoltage.abs_hexagonal_sub_le_of_forall (hu : IsVoltage hexagonalVertic
   set E : ℝ := 1 / (2 * π) * (latticeConst 6 triangularLattice *
     ((√(3 / 2) * ε) ^ 6 + (√(3 / 2) * ε) ^ 12) + M)
   have hne : hexagonalVertices.Nonempty := ⟨_, hexSide_mem_hexagonalVertices⟩
-  have hnot : ∀ z ∈ closure (region hexagonalVertices ε), z ∉ hexagonalVertices := by
-    intro z hz hmem
-    have h0 := le_norm_sub_of_mem_closure hz z hmem
-    rw [sub_self, norm_zero] at h0
-    exact absurd h0 (not_le.2 hε)
-  have hC2 : ∀ z ∈ closure (region hexagonalVertices ε),
-      ContDiffAt ℝ 2 (fun x ↦ v x - K) z :=
-    fun z hz ↦ (hv z (hnot z hz)).1.sub contDiffAt_const
-  have hΔ : ∀ z ∈ region hexagonalVertices ε, Δ (fun x ↦ v x - K) z = 1 := by
-    intro z hz
-    have h := hv z (hnot z (subset_closure hz))
-    rw [show (fun x ↦ v x - K) = v - fun _ ↦ K from rfl, h.1.laplacian_sub contDiffAt_const, h.2]
-    simp [InnerProductSpace.laplacian_const]
-  have hbdd : ∃ C : ℝ, ∀ z ∈ region hexagonalVertices ε, |v z - K| ≤ C := by
+  have hnot : ∀ z ∈ closure (region hexagonalVertices ε), z ∉ hexagonalVertices :=
+    fun _ hz ↦ notMem_of_mem_closure_region hε hz
+  have hbdd : ∃ C : ℝ, ∀ z ∈ region hexagonalVertices ε, |v z| ≤ C := by
     obtain ⟨C, hC⟩ := hb ε hε
-    refine ⟨C + |K|, fun z hz ↦ (abs_sub _ _).trans ?_⟩
-    gcongr
-    exact hC z (le_norm_sub_of_mem_closure (subset_closure hz))
+    exact ⟨C, fun z hz ↦ hC z (le_norm_sub_of_mem_closure (subset_closure hz))⟩
   have hfr : ∀ z ∈ frontier (region hexagonalVertices ε), |v z - K| ≤ E := by
     intro z hz
     obtain ⟨a, ha, hza⟩ := locFinite_hexagonalVertices.exists_norm_sub_eq hz
@@ -491,15 +451,12 @@ theorem IsVoltage.abs_hexagonal_sub_le_of_forall (hu : IsVoltage hexagonalVertic
       linarith [hexSide_pos]
     rw [hout z hzBR]
     exact abs_hexagonal_function_sub_le hε hε' ha hza hM
-  have h0 : (0 : ℂ) ∈ region hexagonalVertices ε := by
-    refine mem_region_iff.2 fun a ha ↦ ?_
-    have h := hexSide_le_norm ha zero_mem_redLattice
-    rw [sub_zero] at h
-    rw [zero_sub, norm_neg]
-    linarith [hexSide_pos]
-  have key := hu.abs_sub_le locFinite_hexagonalVertices hne hε (v := fun x ↦ v x - K)
-    (fun z hz ↦ (hC2 z (subset_closure hz)).contDiffWithinAt) hΔ
-    (fun z hz ↦ (hC2 z hz).continuousAt.continuousWithinAt) hbdd hfr 0 (subset_closure h0)
+  have h0 : (0 : ℂ) ∈ region hexagonalVertices ε :=
+    zero_mem_region_hexagonalVertices (by linarith [hexSide_pos])
+  have key := hu.abs_sub_add_const_le locFinite_hexagonalVertices hne hε (v := v)
+    (fun z hz ↦ (hv z (hnot z hz)).1) (fun z hz ↦ (hv z (hnot z (subset_closure hz))).2) hbdd
+    (-K) (M := E) (by simpa only [← sub_eq_add_neg] using hfr) 0 (subset_closure h0)
+  rw [← sub_eq_add_neg] at key
   have hval : 1 / (2 * π) * Real.log (1 / ε) - hexConst + ε ^ 2 / 4 = -(v 0 - K) := by
     have hs : (0 : ℝ) < √(3 / 2) := Real.sqrt_pos.2 (by norm_num)
     have hlog : Real.log (1 / (√(3 / 2) * ε)) =
@@ -519,12 +476,29 @@ theorem IsVoltage.abs_hexagonal_sub_le (hu : IsVoltage hexagonalVertices ε u) (
       1 / (2 * π) * (latticeConst 6 triangularLattice *
         ((√(3 / 2) * ε) ^ 6 + (√(3 / 2) * ε) ^ 12) + 9 / 8 * hexCubicConst * ε ^ 3) := by
   refine hu.abs_hexagonal_sub_le_of_forall hε hε' fun ζ hζ ↦ ?_
-  have hsmall : ‖ζ‖ ≤ ‖center 6 triSide‖ / 2 := by
-    rw [hζ, norm_center_eq, div_right_comm]
-    gcongr
+  have hsmall := norm_le_norm_center_div_two hε' hζ
   refine (abs_potential_center_add_sub_le hsmall).trans_eq ?_
   rw [hζ, hexCubicConst_eq]
   ring
+
+/-- Formula (3.3) with an error `C ε³`, the constant `C` being independent of `ε`. -/
+theorem exists_abs_hexagonal_sub_le_cube : ∃ C : ℝ, ∀ (ε : ℝ) (u : ℂ → ℝ), 0 < ε →
+    ε < hexSide / 2 → IsVoltage hexagonalVertices ε u →
+      |-u 0 - (1 / (2 * π) * Real.log (1 / ε) - hexConst + ε ^ 2 / 4)| ≤ C * ε ^ 3 := by
+  refine ⟨1 / (2 * π) * (latticeConst 6 triangularLattice * ((3 / 2) ^ 3 + (3 / 2) ^ 6) +
+    9 / 8 * hexCubicConst), fun ε u hε hε' hu ↦ (hu.abs_hexagonal_sub_le hε hε').trans ?_⟩
+  have h1 : ε ≤ 1 := by linarith [hexSide_lt_one]
+  have hA : 0 ≤ latticeConst 6 triangularLattice := by unfold latticeConst; positivity
+  have hs : √(3 / 2) ^ 2 = 3 / 2 := Real.sq_sqrt (by norm_num)
+  have h6 : (√(3 / 2) * ε) ^ 6 ≤ (3 / 2) ^ 3 * ε ^ 3 := by
+    rw [mul_pow, show √(3 / 2) ^ 6 = (√(3 / 2) ^ 2) ^ 3 by ring, hs]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hε.le h1 (by norm_num)) (by norm_num)
+  have h12 : (√(3 / 2) * ε) ^ 12 ≤ (3 / 2) ^ 6 * ε ^ 3 := by
+    rw [mul_pow, show √(3 / 2) ^ 12 = (√(3 / 2) ^ 2) ^ 6 by ring, hs]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hε.le h1 (by norm_num)) (by norm_num)
+  have h := mul_le_mul_of_nonneg_left (add_le_add h6 h12) hA
+  rw [mul_assoc (1 / (2 * π))]
+  exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 /-- A sharper form of (3.3), which is used in the comparison of the arrangements for all the sizes
 of the pads. Here `w = ε³ / d₃³`. -/
@@ -536,9 +510,7 @@ theorem IsVoltage.abs_hexagonal_sub_le_sharp (hu : IsVoltage hexagonalVertices �
         ((7 / 8 * w + 1 / 8 * w ^ 2) * (1 + (7 / 8 * w + 1 / 8 * w ^ 2)) +
           9 / 8 * (hexCubicConst * ε ^ 3 - 9 / 8 * w))) := by
   refine hu.abs_hexagonal_sub_le_of_forall hε hε' fun ζ hζ ↦ ?_
-  have hsmall : ‖ζ‖ ≤ ‖center 6 triSide‖ / 2 := by
-    rw [hζ, norm_center_eq, div_right_comm]
-    gcongr
+  have hsmall := norm_le_norm_center_div_two hε' hζ
   have hd := hexSide_pos
   have hw' : w = ‖ζ‖ ^ 3 / ‖center 6 triSide‖ ^ 3 := by
     rw [hw, hζ, norm_center_eq]
@@ -555,12 +527,8 @@ theorem hexConst_eq_sigma :
     hexConst = hexSide ^ 2 / 8 - 1 / (2 * π) * Real.log ‖sigma redLattice hexSide‖ := by
   have hd : (triSide : ℂ) ≠ 0 := ofReal_ne_zero.2 IsParam.triangular.pos.ne'
   have hα := IsParam.triangular.im_pos
-  set κ : ℂ := √2 * exp (π / 6 * I) with hκ
-  have hnorm : ‖κ‖ = √2 := norm_kappa
-  have hR : redLattice = lattice (κ * triSide) (exp (π / 3 * I)) := by
-    ext z
-    rw [mem_redLattice_iff, ← hκ, triangularLattice, ← mul_mem_lattice_mul_iff kappa_ne,
-      ← hκ, mul_div_cancel₀ z (show κ ≠ 0 from kappa_ne)]
+  set κ : ℂ := √2 * exp (π / 6 * I)
+  have hnorm : ‖κ‖ = √2 := norm_sqrt_two_mul_exp
   have hA : (hexSide : ℂ) = κ * (triSide - center 6 triSide) := hexSide_eq_kappa_mul
   have hn : ‖(triSide : ℂ) - center 6 triSide‖ = ‖center 6 triSide‖ := by
     have h := congrArg norm hA
@@ -568,8 +536,7 @@ theorem hexConst_eq_sigma :
     rw [norm_center_eq, h, mul_div_cancel_left₀ _ (by positivity : (√2 : ℝ) ≠ 0)]
   have hσ : ‖sigma triangularLattice (triSide - center 6 triSide)‖ =
       ‖sigma triangularLattice (center 6 triSide)‖ := by
-    have hT : (triSide : ℂ) ∈ triangularLattice := ⟨1, 0, by simp⟩
-    have h := IsParam.triangular.norm_sigma_add (-center 6 triSide) hT
+    have h := IsParam.triangular.norm_sigma_add (-center 6 triSide) triSide_mem_triangularLattice
     rw [neg_add_eq_sub, norm_neg, hn, sub_self, mul_zero, Real.exp_zero, one_mul] at h
     change ‖sigma triangularLattice _‖ = ‖sigma triangularLattice _‖ at h
     rw [h, triangularLattice, sigma_neg, norm_neg]
@@ -578,7 +545,8 @@ theorem hexConst_eq_sigma :
     exact IsParam.triangular.center_notMem
   have hval : ‖sigma redLattice hexSide‖ =
       √2 * ‖sigma triangularLattice (center 6 triSide)‖ := by
-    rw [hR, hA, sigma_mul_lattice (show κ ≠ 0 from kappa_ne), norm_mul, hnorm, ← hσ,
+    rw [redLattice_eq_lattice_mul, hA, sigma_mul_lattice (show κ ≠ 0 from sqrt_two_mul_exp_ne_zero),
+      norm_mul, hnorm, ← hσ,
       triangularLattice]
   have hsq : hexSide ^ 2 / 8 = ‖center 6 triSide‖ ^ 2 / 4 := by
     rw [norm_center_eq, div_pow, Real.sq_sqrt (by norm_num)]

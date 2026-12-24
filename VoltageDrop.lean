@@ -1,6 +1,7 @@
 module
 
 public import VoltageDrop.Bounds
+public import VoltageDrop.Comparison
 public import VoltageDrop.Defs
 public import VoltageDrop.Density
 public import VoltageDrop.Dirichlet.Boundary

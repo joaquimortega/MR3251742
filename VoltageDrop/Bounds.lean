@@ -8,15 +8,22 @@ module
 public import VoltageDrop.Sigma.Local
 public import VoltageDrop.Dirichlet.Existence
 public import VoltageDrop.Location.Center
+import VoltageDrop.Hexagon.Lattice
 
 /-!
 # Theorem 1, and the maximum voltage drop in terms of the solution
 
-See `blueprint/G_theorems.md`.
+The solution of (4.27) exists and is compared, by the maximum principle for bounded functions, with
+`h(z) + (2π)⁻¹ log ε - ε² / 4`, where `h` is the function of Lemma 2: the error on the circles
+around the pads is estimated by Lemma 3. With the location of the maximum voltage drop (Section 6)
+this gives Theorem 2 up to the values of `h` at the centres, and a sharper estimate for the square
+arrangement. The file also contains the scaling law of Section 2.
+
+Deviation from the paper: "the solution" is the bounded solution. See `blueprint/G_theorems.md`.
 -/
 
 open Complex Set Metric Filter Topology
-open scoped InnerProductSpace Laplacian Real ComplexConjugate
+open scoped InnerProductSpace Laplacian Real ComplexConjugate Pointwise
 
 @[expose] public noncomputable section
 
@@ -24,14 +31,38 @@ namespace VoltageDrop
 
 variable {q : ℕ} {d ε : ℝ} {α : ℂ} {u : ℂ → ℝ}
 
+/-- A point of the closure of the domain between the pads is not the centre of a pad. -/
+theorem notMem_of_mem_closure_region {P : Set ℂ} (hε : 0 < ε) {z : ℂ}
+    (hz : z ∈ closure (region P ε)) : z ∉ P := by
+  intro hmem
+  have h0 := le_norm_sub_of_mem_closure hz z hmem
+  rw [sub_self, norm_zero] at h0
+  exact absurd h0 (not_le.2 hε)
+
+/-- Comparison of the solution with a bounded function `v` with `Δv = 1`, shifted by a constant `c`:
+a bound for `|v + c|` on the boundary of the pads bounds `|u - (v + c)|` everywhere. -/
+theorem IsVoltage.abs_sub_add_const_le {P : Set ℂ} (hu : IsVoltage P ε u) (hP : LocFinite P)
+    (hne : P.Nonempty) (hε : 0 < ε) {v : ℂ → ℝ}
+    (hv : ∀ z ∈ closure (region P ε), ContDiffAt ℝ 2 v z) (hΔ : ∀ z ∈ region P ε, Δ v z = 1)
+    (hb : ∃ C : ℝ, ∀ z ∈ region P ε, |v z| ≤ C) (c : ℝ) {M : ℝ}
+    (hfr : ∀ z ∈ frontier (region P ε), |v z + c| ≤ M) :
+    ∀ z ∈ closure (region P ε), |u z - (v z + c)| ≤ M := by
+  have hC2 : ∀ z ∈ closure (region P ε), ContDiffAt ℝ 2 (fun x ↦ v x + c) z :=
+    fun z hz ↦ (hv z hz).add contDiffAt_const
+  refine hu.abs_sub_le hP hne hε (v := fun x ↦ v x + c)
+    (fun z hz ↦ (hC2 z (subset_closure hz)).contDiffWithinAt) (fun z hz ↦ ?_)
+    (fun z hz ↦ (hC2 z hz).continuousAt.continuousWithinAt) ?_ hfr
+  · rw [show (fun x ↦ v x + c) = v + fun _ ↦ c from rfl,
+      (hv z (subset_closure hz)).laplacian_add contDiffAt_const, hΔ z hz]
+    simp [InnerProductSpace.laplacian_const]
+  · obtain ⟨C, hC⟩ := hb
+    exact ⟨C + |c|, fun z hz ↦ (abs_add_le _ _).trans (add_le_add_left (hC z hz) _)⟩
+
 /-- The problem (4.27) has a solution. -/
 theorem IsParam.exists_isVoltage (h : IsParam q d α) (hε : 0 < ε) :
     ∃ u, IsVoltage (lattice d α) ε u := by
-  have hnot : ∀ z ∈ closure (region (lattice d α) ε), z ∉ lattice d α := by
-    intro z hz hmem
-    have h0 := le_norm_sub_of_mem_closure hz z hmem
-    rw [sub_self, norm_zero] at h0
-    exact absurd h0 (not_le.2 hε)
+  have hnot : ∀ z ∈ closure (region (lattice d α) ε), z ∉ lattice d α :=
+    fun _ hz ↦ notMem_of_mem_closure_region hε hz
   obtain ⟨C, hC⟩ := h.exists_abs_potential_le hε
   exact h.locFinite.exists_isVoltage ⟨0, zero_mem_lattice⟩ hε
     (v := potential (lattice d α))
@@ -48,14 +79,12 @@ theorem IsParam.pow_le (h : IsParam q d α) (hε : 0 < ε) (hεd : ε < d / 2) :
     calc ε ^ 4 ≤ (1 / 2) ^ 4 := by gcongr
       _ ≤ 3 / 5 := by norm_num
   | triangular =>
-    have h3 : (1 : ℝ) ≤ √3 := Real.one_le_sqrt.2 (by norm_num)
-    have hsq : triSide ^ 2 ≤ 2 := by
-      have h4 : (3 ^ (1 / 4 : ℝ) : ℝ) ^ 2 = √3 := by
-        rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by norm_num)]
-        norm_num
-      rw [triSide, div_pow, Real.sq_sqrt (by norm_num), h4]
-      exact div_le_self (by norm_num) h3
-    have hd : triSide ≤ 3 / 2 := by nlinarith
+    have hd : triSide ≤ 3 / 2 := by
+      have h3 : (1 : ℝ) ≤ √3 := Real.one_le_sqrt.2 (by norm_num)
+      have h : triSide ^ 2 ≤ 2 := by
+        rw [triSide_sq]
+        exact div_le_self (by norm_num) h3
+      nlinarith
     calc ε ^ 6 ≤ (3 / 4) ^ 6 := by gcongr; linarith
       _ ≤ 3 / 5 := by norm_num
 
@@ -67,25 +96,11 @@ theorem IsVoltage.abs_sub_potential_le_of_forall (h : IsParam q d α)
     |u z - (potential (lattice d α) z + 1 / (2 * π) * Real.log ε - ε ^ 2 / 4)| ≤ M / (2 * π) := by
   set Λ := lattice d α
   set c : ℝ := 1 / (2 * π) * Real.log ε - ε ^ 2 / 4 with hc
-  have hnot : ∀ w ∈ closure (region Λ ε), w ∉ Λ := by
-    intro w hw hmem
-    have h0 := le_norm_sub_of_mem_closure hw w hmem
-    rw [sub_self, norm_zero] at h0
-    exact absurd h0 (not_le.2 hε)
-  have hC2 : ∀ w ∈ closure (region Λ ε), ContDiffAt ℝ 2 (fun x ↦ potential Λ x + c) w :=
-    fun w hw ↦ (h.contDiffAt_potential (hnot w hw)).add contDiffAt_const
-  have hΔ : ∀ w ∈ region Λ ε, Δ (fun x ↦ potential Λ x + c) w = 1 := by
-    intro w hw
-    have hw' := hnot w (subset_closure hw)
-    rw [show (fun x ↦ potential Λ x + c) = potential Λ + fun _ ↦ c from rfl,
-      (h.contDiffAt_potential hw').laplacian_add contDiffAt_const,
-      h.laplacian_potential hw']
-    simp [InnerProductSpace.laplacian_const]
-  have hbdd : ∃ C : ℝ, ∀ w ∈ region Λ ε, |potential Λ w + c| ≤ C := by
+  have hnot : ∀ w ∈ closure (region Λ ε), w ∉ Λ :=
+    fun _ hw ↦ notMem_of_mem_closure_region hε hw
+  have hbdd : ∃ C : ℝ, ∀ w ∈ region Λ ε, |potential Λ w| ≤ C := by
     obtain ⟨C, hC⟩ := h.exists_abs_potential_le hε
-    refine ⟨C + |c|, fun w hw ↦ (abs_add_le _ _).trans ?_⟩
-    gcongr
-    exact hC w (le_norm_sub_of_mem_closure (subset_closure hw))
+    exact ⟨C, fun w hw ↦ hC w (le_norm_sub_of_mem_closure (subset_closure hw))⟩
   have hfr : ∀ w ∈ frontier (region Λ ε), |potential Λ w + c| ≤ M / (2 * π) := by
     intro w hw
     obtain ⟨a, ha, hwa⟩ := h.locFinite.exists_norm_sub_eq hw
@@ -103,10 +118,10 @@ theorem IsVoltage.abs_sub_potential_le_of_forall (h : IsParam q d α)
     rw [hper, hval, abs_mul, abs_neg, abs_of_pos hpi, one_div_mul_eq_div]
     gcongr
     exact hM _ hwa
-  have key := hu.abs_sub_le h.locFinite ⟨0, zero_mem_lattice⟩ hε
-    (v := fun x ↦ potential Λ x + c)
-    (fun w hw ↦ (hC2 w (subset_closure hw)).contDiffWithinAt) hΔ
-    (fun w hw ↦ (hC2 w hw).continuousAt.continuousWithinAt) hbdd hfr z (subset_closure hz)
+  have key := hu.abs_sub_add_const_le h.locFinite ⟨0, zero_mem_lattice⟩ hε
+    (v := potential Λ) (fun w hw ↦ h.contDiffAt_potential (hnot w hw))
+    (fun w hw ↦ h.laplacian_potential (hnot w (subset_closure hw))) hbdd c hfr z
+    (subset_closure hz)
   rwa [hc, ← add_sub_assoc] at key
 
 /-- **Theorem 1**, the estimate (4.29) of the function `h_ε` defined by (4.28). -/
@@ -140,6 +155,43 @@ theorem IsVoltage.neg_le_maxDrop {P : Set ℂ} (hu : IsVoltage P ε u) (hP : Loc
   rintro v ⟨u', hu', z, hz, rfl⟩
   rw [hu'.eqOn hu hP hne hε (subset_closure hz)]
   exact (neg_le_abs _).trans (hC z hz)
+
+/-- A point is between the pads of the rescaled arrangement exactly when the point divided by the
+factor is between the original pads. -/
+theorem mem_region_image_mul_iff {P : Set ℂ} {r : ℝ} (hr : 0 < r) {w : ℂ} :
+    w ∈ region ((fun z ↦ r * z) '' P) (r * ε) ↔ w / r ∈ region P ε := by
+  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  simp only [mem_region_iff, forall_mem_image]
+  refine forall₂_congr fun a _ ↦ ?_
+  have h : w - r * a = r * (w / r - a) := by field_simp
+  rw [h, norm_mul, norm_real, Real.norm_of_nonneg hr.le, mul_lt_mul_iff_right₀ hr]
+
+/-- Scaling of the maximum voltage drop: the factor `r` for the lengths gives the factor `r²`. -/
+theorem maxDrop_image_mul (P : Set ℂ) (ε : ℝ) {r : ℝ} (hr : 0 < r) :
+    maxDrop ((fun z ↦ r * z) '' P) (r * ε) = r ^ 2 * maxDrop P ε := by
+  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  have hP : (fun z : ℂ ↦ (r⁻¹ : ℝ) * z) '' ((fun z ↦ r * z) '' P) = P := by
+    rw [image_image]
+    simp [hr0]
+  have hε : r⁻¹ * (r * ε) = ε := by rw [← mul_assoc, inv_mul_cancel₀ hr.ne', one_mul]
+  have hset : {v | ∃ u, IsVoltage ((fun z ↦ r * z) '' P) (r * ε) u ∧
+        ∃ z ∈ region ((fun z ↦ r * z) '' P) (r * ε), v = -u z} =
+      r ^ 2 • {v | ∃ u, IsVoltage P ε u ∧ ∃ z ∈ region P ε, v = -u z} := by
+    ext v
+    rw [mem_smul_set]
+    constructor
+    · rintro ⟨u, hu, z, hz, rfl⟩
+      have hu' := hu.scale (inv_pos.2 hr)
+      rw [hP, hε] at hu'
+      refine ⟨-(r⁻¹ ^ 2 * u z), ⟨_, hu', z / r, (mem_region_image_mul_iff hr).1 hz, ?_⟩, ?_⟩
+      · rw [ofReal_inv, div_inv_eq_mul, div_mul_cancel₀ z hr0]
+      · rw [smul_eq_mul]
+        field_simp
+    · rintro ⟨_, ⟨u, hu, z, hz, rfl⟩, rfl⟩
+      have hzr : (r : ℂ) * z / r = z := mul_div_cancel_left₀ z hr0
+      refine ⟨_, hu.scale hr, r * z, (mem_region_image_mul_iff hr).2 (by rwa [hzr]), ?_⟩
+      rw [hzr, smul_eq_mul, mul_neg]
+  rw [maxDrop, hset, Real.sSup_smul_of_nonneg (sq_nonneg r), smul_eq_mul, maxDrop]
 
 /-- The maximum voltage drop in the square and in the triangular arrangement, up to the error of
 Theorem 1. -/

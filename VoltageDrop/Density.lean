@@ -13,7 +13,9 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 # The areal density of the pads
 
 Section 2: in the three arrangements there is one pad per unit of area, so the areal density of pads
-of radius `ε` is `π ε²`. See `blueprint/G_theorems.md`.
+of radius `ε` is `π ε²`. The points of a lattice in a large disc are counted with the covolume of
+the lattice; the vertices of the hexagonal tiling are those of a triangular lattice without those of
+a sublattice of index `3`. See `blueprint/G_theorems.md`.
 -/
 
 open Complex Set Metric Filter Topology
@@ -86,33 +88,38 @@ theorem IsParam.hasUnitDensity {q : ℕ} {d : ℝ} {α : ℂ} (h : IsParam q d �
   have key := tendsto_ncard_lattice (d := (d : ℂ)) (α := α) (ofReal_ne_zero.2 h.pos.ne') h.im_pos
   rwa [norm_real, Real.norm_of_nonneg h.pos.le, h.sq_mul_im, div_one] at key
 
+/-- The density of the points of the square lattice with side `s`. -/
+theorem tendsto_ncard_square {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun R : ℝ ↦ ((lattice s I ∩ closedBall 0 R).ncard : ℝ) / (π * R ^ 2)) atTop
+      (𝓝 (1 / s ^ 2)) := by
+  have h := tendsto_ncard_lattice (α := I) (ofReal_ne_zero.2 hs.ne') (by simp)
+  rwa [norm_real, Real.norm_of_nonneg hs.le, I_im, mul_one] at h
+
+/-- The density of the points of the triangular lattice with side `s`. -/
+theorem tendsto_ncard_triangular {s : ℝ} (hs : 0 < s) :
+    Tendsto (fun R : ℝ ↦ ((lattice s (exp (π / 3 * I)) ∩ closedBall 0 R).ncard : ℝ) /
+      (π * R ^ 2)) atTop (𝓝 (2 / (√3 * s ^ 2))) := by
+  have h := tendsto_ncard_lattice (ofReal_ne_zero.2 hs.ne') IsParam.triangular.im_pos
+  have hv : 1 / (s ^ 2 * (√3 / 2)) = 2 / (√3 * s ^ 2) := by field_simp
+  rwa [norm_real, Real.norm_of_nonneg hs.le, im_exp_pi_div_three, hv] at h
+
 /-- The density of the vertices of the hexagonal tiling with side `s`. -/
 theorem tendsto_ncard_hexagonal {s : ℝ} (hs : 0 < s) :
     Tendsto (fun R : ℝ ↦ (((lattice s (exp (π / 3 * I)) \
       lattice (√3 * s * exp (π / 6 * I)) (exp (π / 3 * I))) ∩ closedBall 0 R).ncard : ℝ) /
         (π * R ^ 2)) atTop (𝓝 (4 / (3 * √3 * s ^ 2))) := by
-  set α : ℂ := exp (π / 3 * I) with hα
+  set α : ℂ := exp (π / 3 * I)
   have hα' : 0 < α.im := IsParam.triangular.im_pos
   set g : ℂ := √3 * s * exp (π / 6 * I) with hg
-  have hgα : g = (1 + α) * s := by
-    rw [hg, hα, ← sqrt_three_mul_beta]; ring
   have hs0 : (s : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
   have hgn : ‖g‖ = √3 * s := by
-    have h : (π / 6 : ℂ) = ((π / 6 : ℝ) : ℂ) := by push_cast; ring
     rw [hg, norm_mul, norm_mul, norm_real, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      Real.norm_of_nonneg hs.le, h, norm_exp_ofReal_mul_I, mul_one]
+      Real.norm_of_nonneg hs.le, norm_exp_pi_div_six, mul_one]
   have hg0 : g ≠ 0 := norm_ne_zero_iff.1 (by rw [hgn]; positivity)
-  have hsub : lattice g α ⊆ lattice s α := by
-    rintro z ⟨m, n, rfl⟩
-    refine ⟨m - n, m + 2 * n, ?_⟩
-    rw [hgα]
-    push_cast
-    linear_combination (n : ℂ) * s * alpha_sq
+  have hsub : lattice g α ⊆ lattice s α := lattice_sqrt_three_mul_subset _
   have h1 := tendsto_ncard_lattice hs0 hα'
   have h2 := tendsto_ncard_lattice hg0 hα'
-  have him : α.im = √3 / 2 := by
-    rw [hα, show (π / 3 : ℂ) = ((π / 3 : ℝ) : ℂ) by push_cast; ring, exp_ofReal_mul_I_im,
-      Real.sin_pi_div_three]
+  have him : α.im = √3 / 2 := im_exp_pi_div_three
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hlim : 1 / (‖(s : ℂ)‖ ^ 2 * α.im) - 1 / (‖g‖ ^ 2 * α.im) = 4 / (3 * √3 * s ^ 2) := by
     rw [norm_real, Real.norm_of_nonneg hs.le, hgn, him, mul_pow, h3]
